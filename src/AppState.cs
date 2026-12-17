@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using QuickRemoteStorageBox.Data;
 using QuickRemoteStorageBox.Game;
 using UnityEngine;
 
@@ -9,6 +10,7 @@ namespace QuickRemoteStorageBox
     {
         public static readonly AppState Instance = new AppState();
 
+        public const int TabVisited = 4;
         public const int TabDropsBuilding = 10;
         public const int TabDropsMaterial = 11;
 
@@ -30,6 +32,7 @@ namespace QuickRemoteStorageBox
             new List<StorageInfo>()
         };
         public readonly List<int> Tabs = new List<int>();
+        public readonly List<StorageInfo> Visited = new List<StorageInfo>();
         public int TabIndex;
         public Vector2 BoxScroll;
         public bool ShowEmpty = true;
@@ -176,9 +179,18 @@ namespace QuickRemoteStorageBox
                 RefreshDirty = true;
                 BoxScroll = Vector2.zero;
                 Drops.Scroll = Vector2.zero;
+                try
+                {
+                    SaveDatabase.OnPanelOpened();
+                }
+                catch (Exception dbEx)
+                {
+                    Log.Warn("打开面板时处理存档数据库失败: " + dbEx);
+                }
                 Scan(manual: true);
                 Drops.Scan(ScopePlanetId);
-                TabIndex = IndexOfTab(PickDefaultTab());
+                RebuildVisited();
+                TabIndex = IndexOfTab(TabVisited);
             }
             catch (Exception ex)
             {
@@ -188,6 +200,17 @@ namespace QuickRemoteStorageBox
 
         public void Close()
         {
+            if (Open)
+            {
+                try
+                {
+                    SaveDatabase.OnPanelClosed();
+                }
+                catch (Exception dbEx)
+                {
+                    Log.Warn("关闭面板时处理存档数据库失败: " + dbEx);
+                }
+            }
             Open = false;
             Visible = false;
             SaveWindowPosition();
@@ -464,13 +487,47 @@ namespace QuickRemoteStorageBox
             {
                 Categories[i].Sort(CompareByItemOrder);
             }
+            RebuildVisited();
             RebuildTabs();
+        }
+
+        public void RebuildVisited()
+        {
+            Visited.Clear();
+            List<KeyValuePair<StorageInfo, DateTimeOffset>> entries =
+                new List<KeyValuePair<StorageInfo, DateTimeOffset>>();
+            for (int i = 0; i < Groups.Count; i++)
+            {
+                PlanetGroup group = Groups[i];
+                for (int j = 0; j < group.Storages.Count; j++)
+                {
+                    StorageInfo info = group.Storages[j];
+                    if (SaveDatabase.TryGetFirstAccess(info.Key, out DateTimeOffset access))
+                    {
+                        entries.Add(new KeyValuePair<StorageInfo, DateTimeOffset>(info, access));
+                    }
+                }
+            }
+            entries.Sort((a, b) =>
+            {
+                int result = a.Value.CompareTo(b.Value);
+                if (result != 0)
+                {
+                    return result;
+                }
+                return string.CompareOrdinal(a.Key.Key, b.Key.Key);
+            });
+            for (int i = 0; i < entries.Count; i++)
+            {
+                Visited.Add(entries[i].Key);
+            }
         }
 
         private void RebuildTabs()
         {
             int current = Tab;
             Tabs.Clear();
+            Tabs.Add(TabVisited);
             Tabs.Add(StorageInfo.CatBuilding);
             Tabs.Add(StorageInfo.CatMaterial);
             Tabs.Add(StorageInfo.CatMixed);
@@ -505,38 +562,6 @@ namespace QuickRemoteStorageBox
             return index >= 0 ? index : 0;
         }
 
-        public int PickDefaultTab()
-        {
-            int bestTab = StorageInfo.CatBuilding;
-            int bestCount = 0;
-            for (int i = 0; i <= 2; i++)
-            {
-                int count = Categories[i].Count;
-                if (count > bestCount)
-                {
-                    bestCount = count;
-                    bestTab = i;
-                }
-            }
-            if (bestCount > 0)
-            {
-                return bestTab;
-            }
-            if (Categories[StorageInfo.CatEmpty].Count > 0)
-            {
-                return StorageInfo.CatEmpty;
-            }
-            if (Drops.Building.Count > 0)
-            {
-                return TabDropsBuilding;
-            }
-            if (Drops.Material.Count > 0)
-            {
-                return TabDropsMaterial;
-            }
-            return StorageInfo.CatBuilding;
-        }
-
         public void SelectTab(int index)
         {
             if (index >= 0 && index < Tabs.Count && TabIndex != index)
@@ -546,6 +571,25 @@ namespace QuickRemoteStorageBox
                 Drops.Scroll = Vector2.zero;
                 RefreshDirty = true;
             }
+        }
+
+        public bool RemoveVisited(string key)
+        {
+            try
+            {
+                if (!SaveDatabase.RemoveAccess(key))
+                {
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("移出远程访问记录失败：" + ex.Message);
+                return false;
+            }
+            RebuildVisited();
+            Log.Info("已移出远程访问记录：" + key);
+            return true;
         }
 
         public void SelectFirst()

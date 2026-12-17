@@ -10,6 +10,88 @@ namespace QuickRemoteStorageBox.Game
             return Scan(previous, 0);
         }
 
+        /// <summary>
+        /// Collects every currently valid storage key for database missing-record
+        /// cleanup. Returns false when any factory or storage read fails, so an
+        /// incomplete scan can never be used to delete records.
+        /// </summary>
+        public static bool TryCollectAllKeys(HashSet<string> keys)
+        {
+            if (keys == null)
+            {
+                return false;
+            }
+            keys.Clear();
+            GameData data = GameMain.data;
+            if (data == null || data.factories == null)
+            {
+                return false;
+            }
+            if (data.factoryCount <= 0 || data.factoryCount > data.factories.Length)
+            {
+                return false;
+            }
+            for (int i = 0; i < data.factoryCount; i++)
+            {
+                PlanetFactory factory;
+                PlanetData planet;
+                FactoryStorage factoryStorage;
+                try
+                {
+                    factory = data.factories[i];
+                    if (factory == null)
+                    {
+                        return false;
+                    }
+                    planet = factory.planet;
+                    if (planet == null)
+                    {
+                        return false;
+                    }
+                    factoryStorage = factory.factoryStorage;
+                }
+                catch
+                {
+                    return false;
+                }
+                if (factoryStorage == null || factoryStorage.storagePool == null
+                    || factory.entityPool == null || factoryStorage.storageCursor > factoryStorage.storagePool.Length)
+                {
+                    return false;
+                }
+                int limit = Math.Min(factoryStorage.storageCursor, factoryStorage.storagePool.Length);
+                for (int storageIndex = 1; storageIndex < limit; storageIndex++)
+                {
+                    StorageComponent storage;
+                    try
+                    {
+                        storage = factoryStorage.storagePool[storageIndex];
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+                    if (storage == null || storage.id != storageIndex)
+                    {
+                        continue;
+                    }
+                    int entityId = storage.entityId;
+                    if (entityId <= 0 || entityId >= factory.entityCursor
+                        || entityId >= factory.entityPool.Length)
+                    {
+                        continue;
+                    }
+                    EntityData entity = factory.entityPool[entityId];
+                    if (entity.id != entityId)
+                    {
+                        continue;
+                    }
+                    keys.Add(planet.id + ":" + storageIndex);
+                }
+            }
+            return true;
+        }
+
         public static List<PlanetGroup> Scan(Dictionary<string, StorageInfo> previous, int planetFilter)
         {
             List<PlanetGroup> groups = new List<PlanetGroup>();
