@@ -14,7 +14,13 @@ namespace QuickRemoteStorageBox.UI
         private static bool _settingsOpen;
         private static bool _contextMenuOpen;
         private static string _contextMenuKey;
+        private static StorageInfo _contextMenuTarget;
+        private static string _contextMenuStarName;
+        private static string _contextMenuPlanetName;
         private static Vector2 _contextMenuPosition;
+        private static string _locateMessage;
+        private static bool _locateMessageError;
+        private static float _locateMessageUntil;
         private static float _swallowClicksUntil;
         private static bool _dragging;
         private static Vector2 _dragLast;
@@ -111,7 +117,13 @@ namespace QuickRemoteStorageBox.UI
             _settingsOpen = false;
             _contextMenuOpen = false;
             _contextMenuKey = null;
+            _contextMenuTarget = null;
+            _contextMenuStarName = null;
+            _contextMenuPlanetName = null;
             _lastStorageHoverKey = null;
+            _locateMessage = null;
+            _locateMessageError = false;
+            _locateMessageUntil = 0f;
         }
 
         private static void ResetPointer()
@@ -199,6 +211,7 @@ namespace QuickRemoteStorageBox.UI
                         {
                             _contextMenuOpen = false;
                             _contextMenuKey = null;
+                            _contextMenuTarget = null;
                             _swallowClicksUntil = Time.realtimeSinceStartup + 0.25f;
                         }
                         else
@@ -231,6 +244,7 @@ namespace QuickRemoteStorageBox.UI
                     _settingsOpen = false;
                     _contextMenuOpen = false;
                     _contextMenuKey = null;
+                    _contextMenuTarget = null;
                     st.Close();
                 }
 
@@ -265,6 +279,7 @@ namespace QuickRemoteStorageBox.UI
                 _settingsOpen = !_settingsOpen;
                 _contextMenuOpen = false;
                 _contextMenuKey = null;
+                _contextMenuTarget = null;
             }
             DrawSettingsGlyph(settingsRect, _settingsOpen);
 
@@ -280,6 +295,10 @@ namespace QuickRemoteStorageBox.UI
             if (st.IsDropTab)
             {
                 DrawDropStatus(st);
+            }
+            else
+            {
+                DrawLocateStatus(st);
             }
             DrawResizeGrip(grip);
             if (_settingsOpen)
@@ -324,17 +343,26 @@ namespace QuickRemoteStorageBox.UI
                             if (row.Contains(current.mousePosition))
                             {
                                 string key = _contextMenuKey;
+                                StorageInfo target = _contextMenuTarget;
+                                string starName = _contextMenuStarName;
+                                string planetName = _contextMenuPlanetName;
                                 _contextMenuOpen = false;
                                 _contextMenuKey = null;
+                                _contextMenuTarget = null;
+                                _contextMenuStarName = null;
+                                _contextMenuPlanetName = null;
                                 _swallowClicksUntil = Time.realtimeSinceStartup + 0.25f;
                                 current.Use();
-                                InvokeContextMenuItem(st, key, i);
+                                InvokeContextMenuItem(st, key, target, starName, planetName, i);
                                 return;
                             }
                         }
                     }
                     _contextMenuOpen = false;
                     _contextMenuKey = null;
+                    _contextMenuTarget = null;
+                    _contextMenuStarName = null;
+                    _contextMenuPlanetName = null;
                     _swallowClicksUntil = Time.realtimeSinceStartup + 0.25f;
                     current.Use();
                 }
@@ -520,7 +548,7 @@ namespace QuickRemoteStorageBox.UI
 
         private static int ContextMenuItemCount(AppState st)
         {
-            return st.Tab == AppState.TabVisited ? 2 : 1;
+            return st.Tab == AppState.TabVisited ? 3 : 2;
         }
 
         private static Rect ContextMenuRect(AppState st)
@@ -549,24 +577,114 @@ namespace QuickRemoteStorageBox.UI
             {
                 return Locale.T("重命名", "Rename");
             }
+            if (index == 1)
+            {
+                return Locale.T("定位", "Locate");
+            }
             return Locale.T("移出访问记录", "Remove from visited");
         }
 
-        private static void InvokeContextMenuItem(AppState st, string key, int index)
+        private static void InvokeContextMenuItem(AppState st, string key, StorageInfo target,
+            string starName, string planetName, int index)
         {
-            if (string.IsNullOrEmpty(key))
-            {
-                return;
-            }
             if (index == 0)
             {
-                RenameUi.Begin(key);
+                if (!string.IsNullOrEmpty(key))
+                {
+                    RenameUi.Begin(key);
+                }
                 return;
             }
-            if (index == 1 && st.Tab == AppState.TabVisited)
+            if (index == 1)
+            {
+                LocateDevice(st, key, target, starName, planetName);
+                return;
+            }
+            if (index == 2 && st.Tab == AppState.TabVisited && !string.IsNullOrEmpty(key))
             {
                 st.RemoveVisited(key);
             }
+        }
+
+        private static void LocateDevice(AppState st, string key, StorageInfo target,
+            string fallbackStarName, string fallbackPlanetName)
+        {
+            LocateResult result = LocateService.TryLocate(target);
+            string star = !string.IsNullOrEmpty(result.StarName) ? result.StarName : fallbackStarName;
+            string planet = !string.IsNullOrEmpty(result.PlanetName) ? result.PlanetName : fallbackPlanetName;
+            if (string.IsNullOrEmpty(star))
+            {
+                star = "?";
+            }
+            if (string.IsNullOrEmpty(planet))
+            {
+                planet = "?";
+            }
+            if (result.Outcome == LocateOutcome.Marked)
+            {
+                Log.Info("定位成功：" + key + " -> " + star + " - " + planet);
+                _closeRequested = true;
+                return;
+            }
+            if (result.Outcome == LocateOutcome.Travel)
+            {
+                string text = string.Format(
+                    Locale.T("请前往 {0} - {1}", "Please travel to {0} - {1}"), star, planet);
+                ShowLocateMessage(text, false);
+                Log.Info("定位提示：" + text);
+                return;
+            }
+            if (result.Outcome == LocateOutcome.Missing)
+            {
+                bool removed = false;
+                bool confirmedMissing = false;
+                try
+                {
+                    removed = SaveDatabase.TryRemoveMissingDevice(key, out confirmedMissing);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn("定位目标缺失时清理记录失败: " + ex.Message);
+                }
+                string text = string.Format(
+                    Locale.T("目标设备已不存在：{0} - {1}", "Target device no longer exists: {0} - {1}"),
+                    star, planet);
+                ShowLocateMessage(text, true);
+                Log.Warn("定位目标不存在：" + key + "；" + (removed
+                    ? "已删除记录"
+                    : (confirmedMissing ? "无记录可删除" : "尚未确认可安全删除")));
+                try
+                {
+                    st.Scan(false);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn("定位目标缺失后刷新界面失败: " + ex.Message);
+                }
+                return;
+            }
+            if (result.Outcome == LocateOutcome.MarkerFailed)
+            {
+                string text = string.Format(
+                    Locale.T("无法设置目的地标记：{0} - {1}", "Could not set destination marker: {0} - {1}"),
+                    star, planet);
+                ShowLocateMessage(text, true);
+                Log.Warn("定位标记设置失败：" + key + " -> " + star + " - " + planet);
+                return;
+            }
+            string unavailable = string.Format(
+                Locale.T("无法定位：目标设备暂时不可用（{0} - {1}）",
+                    "Cannot locate: target device is temporarily unavailable ({0} - {1})"),
+                star, planet);
+            ShowLocateMessage(unavailable, true);
+            Log.Warn("定位目标暂时不可用：" + key + " -> " + star + " - " + planet);
+        }
+
+        private static void ShowLocateMessage(string text, bool error)
+        {
+            _locateMessage = text;
+            _locateMessageError = error;
+            _locateMessageUntil = Time.realtimeSinceStartup + 10f;
         }
 
         private static void DrawContextMenu(AppState st)
@@ -796,6 +914,9 @@ namespace QuickRemoteStorageBox.UI
             {
                 _contextMenuOpen = true;
                 _contextMenuKey = box.Key;
+                _contextMenuTarget = box;
+                _contextMenuStarName = box.StarName;
+                _contextMenuPlanetName = box.PlanetName;
                 _contextMenuPosition = PanelMouse(st);
                 _settingsOpen = false;
                 _swallowClicksUntil = 0f;
@@ -1028,6 +1149,21 @@ namespace QuickRemoteStorageBox.UI
             float x = Mathf.Round((st.W - width) * 0.5f);
             GUI.Box(new Rect(x, st.H - height - 22f, width, height), content,
                 st.Drops.StatusError ? UiKit.ToastBad : UiKit.Toast);
+        }
+
+        private static void DrawLocateStatus(AppState st)
+        {
+            if (string.IsNullOrEmpty(_locateMessage)
+                || Time.realtimeSinceStartup > _locateMessageUntil)
+            {
+                return;
+            }
+            GUIContent content = new GUIContent(_locateMessage);
+            float width = Mathf.Min(480f, st.W - 32f);
+            float height = UiKit.Tooltip.CalcHeight(content, width);
+            float x = Mathf.Round((st.W - width) * 0.5f);
+            GUI.Box(new Rect(x, st.H - height - 22f, width, height), content,
+                _locateMessageError ? UiKit.ToastBad : UiKit.Toast);
         }
 
         private static void OpenBox(AppState st, StorageInfo box)

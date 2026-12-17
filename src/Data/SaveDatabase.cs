@@ -559,6 +559,45 @@ namespace QuickRemoteStorageBox.Data
             }
         }
 
+        /// <summary>
+        /// Confirms that a displayed device is missing via a complete all-factory
+        /// scan and removes its record only in that case. Incomplete scans and
+        /// devices on unloaded planets never cause deletion.
+        /// </summary>
+        public static bool TryRemoveMissingDevice(string key, out bool confirmedMissing)
+        {
+            confirmedMissing = false;
+            if (string.IsNullOrEmpty(key) || !GameMain.isRunning)
+            {
+                return false;
+            }
+            if (GameMain.data == null || GameMain.mainPlayer == null)
+            {
+                return false;
+            }
+            if (!EnsureLoaded() || _blocked || _devices == null)
+            {
+                return false;
+            }
+            Dictionary<string, List<int>> contents = new Dictionary<string, List<int>>();
+            if (!StorageScanner.TryCollectAllContents(contents))
+            {
+                Log.Warn("定位目标缺失，但储物箱全量扫描不完整，暂不删除记录：" + key);
+                return false;
+            }
+            if (contents.ContainsKey(key))
+            {
+                return false;
+            }
+            confirmedMissing = true;
+            if (!_devices.Remove(key))
+            {
+                return false;
+            }
+            SaveToDisk();
+            return true;
+        }
+
         public static bool TryGetFirstAccess(string key, out DateTimeOffset access)
         {
             access = default(DateTimeOffset);
