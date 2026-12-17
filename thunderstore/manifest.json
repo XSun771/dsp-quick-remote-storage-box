@@ -1,0 +1,9 @@
+{
+  "name": "Quick_Remote_Storage_Box",
+  "version_number": "1.0.0",
+  "website_url": "https://github.com/XSun771/dsp-quick-remote-storage-box",
+  "description": "Open storage boxes on any planet, track visited devices, view material history, name and locate devices, and collect ground drops. Independent RemoteStorage 1.7.0 reimplementation with new features.",
+  "dependencies": [
+    "xiaoye97-BepInEx-5.4.17"
+  ]
+}
