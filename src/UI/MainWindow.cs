@@ -8,7 +8,16 @@ namespace QuickRemoteStorageBox.UI
     public static class MainWindow
     {
         private const int Cols = 12;
+
         private static bool _closeRequested;
+        private static bool _settingsOpen;
+        private static float _swallowClicksUntil;
+        private static bool _dragging;
+        private static Vector2 _dragLast;
+        private static bool _resizing;
+        private static Vector2 _resizeStartMouse;
+        private static float _resizeStartW;
+        private static float _resizeStartH;
 
         public static bool PointerOverWindow { get; private set; }
 
@@ -24,6 +33,7 @@ namespace QuickRemoteStorageBox.UI
                     {
                         st.Close();
                     }
+                    ResetInputState();
                     ResetPointer();
                     return;
                 }
@@ -35,6 +45,7 @@ namespace QuickRemoteStorageBox.UI
 
                 if (!st.Open)
                 {
+                    ResetInputState();
                     ResetPointer();
                     return;
                 }
@@ -55,9 +66,11 @@ namespace QuickRemoteStorageBox.UI
                 catch
                 {
                 }
+
                 st.Visible = !paused && !fullscreen;
                 if (!st.Visible)
                 {
+                    ResetInputState();
                     ResetPointer();
                     return;
                 }
@@ -65,12 +78,20 @@ namespace QuickRemoteStorageBox.UI
                 st.Scale = Mathf.Clamp((float)Screen.height / 1080f, 0.75f, 1.5f);
                 UpdatePointerOverWindow(st);
                 UiBlocker.SetBlocking(PointerOverWindow);
+                st.TickRefresh();
             }
             catch (Exception ex)
             {
                 UiBlocker.SetBlocking(false);
                 Log.Error("Update 异常: " + ex);
             }
+        }
+
+        public static void ResetInputState()
+        {
+            _dragging = false;
+            _resizing = false;
+            _settingsOpen = false;
         }
 
         private static void ResetPointer()
@@ -125,15 +146,23 @@ namespace QuickRemoteStorageBox.UI
                     && Event.current.type == EventType.KeyDown
                     && Event.current.keyCode == KeyCode.Escape)
                 {
-                    _closeRequested = true;
                     EscapeGuard.Suppress();
+                    if (_settingsOpen)
+                    {
+                        _settingsOpen = false;
+                        _swallowClicksUntil = Time.realtimeSinceStartup + 0.25f;
+                    }
+                    else
+                    {
+                        _closeRequested = true;
+                    }
                     Event.current.Use();
                 }
 
                 GUI.BeginGroup(new Rect(st.X, st.Y, st.W, st.H));
                 try
                 {
-                    DrawPanel(st);
+                    DrawPanel(st, scale);
                 }
                 finally
                 {
@@ -143,6 +172,7 @@ namespace QuickRemoteStorageBox.UI
                 if (_closeRequested)
                 {
                     _closeRequested = false;
+                    _settingsOpen = false;
                     st.Close();
                 }
 
@@ -161,11 +191,23 @@ namespace QuickRemoteStorageBox.UI
             }
         }
 
-        private static void DrawPanel(AppState st)
+        private static void DrawPanel(AppState st, float scale)
         {
             GUI.Box(new Rect(0f, 0f, st.W, st.H), GUIContent.none, UiKit.Panel);
 
-            Rect closeRect = new Rect(st.W - 30f, 4f, 20f, 20f);
+            Rect closeRect = new Rect(st.W - 30f, 3f, 20f, 20f);
+            Rect settingsRect = new Rect(closeRect.x - 24f, 3f, 20f, 20f);
+            Rect dragArea = new Rect(0f, 0f, Mathf.Max(0f, settingsRect.x - 4f), 24f);
+            Rect grip = new Rect(st.W - 18f, st.H - 18f, 18f, 18f);
+
+            HandleInput(st, dragArea, closeRect, settingsRect, grip, scale);
+
+            if (GUI.Button(settingsRect, GUIContent.none, UiKit.Close))
+            {
+                _settingsOpen = !_settingsOpen;
+            }
+            DrawSettingsGlyph(settingsRect, _settingsOpen);
+
             if (GUI.Button(closeRect, "×", UiKit.Close))
             {
                 _closeRequested = true;
@@ -174,7 +216,216 @@ namespace QuickRemoteStorageBox.UI
             DrawTabs(st, new Rect(10f, 24f, st.W - 20f, 28f));
             UiKit.Divider(new Rect(10f, 51f, st.W - 20f, 1f));
             PanelMetrics metrics = PanelLayout.Measure(st.W, st.H);
-            DrawGrid(st, new Rect(10f, 52f, st.W - 20f, metrics.ViewHeight), metrics);
+            DrawGrid(st, new Rect(10f, 52f, st.W - 20f, metrics.ViewHeight));
+            if (st.IsDropTab)
+            {
+                DrawDropStatus(st);
+            }
+            DrawResizeGrip(grip);
+            if (_settingsOpen)
+            {
+                DrawSettingsPopup(st);
+            }
+        }
+
+        private static void HandleInput(AppState st, Rect dragArea, Rect close, Rect settings, Rect grip, float scale)
+        {
+            Event current = Event.current;
+            if (current == null)
+            {
+                return;
+            }
+            if (current.type == EventType.MouseDown && current.button == 0
+                && Time.realtimeSinceStartup < _swallowClicksUntil)
+            {
+                _swallowClicksUntil = 0f;
+                current.Use();
+                return;
+            }
+            if (_settingsOpen)
+            {
+                if (current.type == EventType.MouseDown && current.button == 0)
+                {
+                    Rect popup = SettingsPopupRect(st);
+                    Rect first = SettingRow(popup, 0);
+                    if (first.Contains(current.mousePosition))
+                    {
+                        ApplyScope(st, true);
+                        current.Use();
+                        return;
+                    }
+                    Rect second = SettingRow(popup, 1);
+                    if (second.Contains(current.mousePosition))
+                    {
+                        ApplyScope(st, false);
+                        current.Use();
+                        return;
+                    }
+                    _settingsOpen = false;
+                    _swallowClicksUntil = Time.realtimeSinceStartup + 0.25f;
+                    current.Use();
+                }
+                return;
+            }
+            if (_resizing)
+            {
+                if (current.type == EventType.MouseDrag)
+                {
+                    Vector2 mouse = ScreenMouse(scale);
+                    float screenWidth = Screen.width / Mathf.Max(0.01f, scale);
+                    float screenHeight = Screen.height / Mathf.Max(0.01f, scale);
+                    float width = _resizeStartW + (mouse.x - _resizeStartMouse.x);
+                    float height = _resizeStartH + (mouse.y - _resizeStartMouse.y);
+                    PanelLayout.ClampWindowSize(ref width, ref height, screenWidth, screenHeight);
+                    st.W = width;
+                    st.H = height;
+                    st.X = Mathf.Clamp(st.X, 0f, Mathf.Max(0f, screenWidth - st.W));
+                    st.Y = Mathf.Clamp(st.Y, 0f, Mathf.Max(0f, screenHeight - st.H));
+                    current.Use();
+                }
+                else if (current.type == EventType.MouseUp || current.rawType == EventType.MouseUp)
+                {
+                    _resizing = false;
+                    st.SaveWindowPosition();
+                }
+                return;
+            }
+            if (current.type == EventType.MouseDown && current.button == 0
+                && grip.Contains(current.mousePosition))
+            {
+                _resizing = true;
+                _resizeStartMouse = ScreenMouse(scale);
+                _resizeStartW = st.W;
+                _resizeStartH = st.H;
+                current.Use();
+                return;
+            }
+            if (!_dragging)
+            {
+                if (current.type == EventType.MouseDown && current.button == 0
+                    && dragArea.Contains(current.mousePosition)
+                    && !close.Contains(current.mousePosition)
+                    && !settings.Contains(current.mousePosition))
+                {
+                    _dragging = true;
+                    _dragLast = ScreenMouse(scale);
+                    current.Use();
+                }
+                return;
+            }
+            if (current.type == EventType.MouseDrag)
+            {
+                Vector2 mouse = ScreenMouse(scale);
+                st.X += mouse.x - _dragLast.x;
+                st.Y += mouse.y - _dragLast.y;
+                _dragLast = mouse;
+                float screenWidth = Screen.width / Mathf.Max(0.01f, scale);
+                float screenHeight = Screen.height / Mathf.Max(0.01f, scale);
+                st.X = Mathf.Clamp(st.X, 0f, Mathf.Max(0f, screenWidth - st.W));
+                st.Y = Mathf.Clamp(st.Y, 0f, Mathf.Max(0f, screenHeight - st.H));
+                current.Use();
+            }
+            else if (current.type == EventType.MouseUp || current.rawType == EventType.MouseUp)
+            {
+                _dragging = false;
+                st.SaveWindowPosition();
+            }
+        }
+
+        private static Vector2 ScreenMouse(float scale)
+        {
+            Vector3 mouse = Input.mousePosition;
+            return new Vector2(mouse.x / scale, ((float)Screen.height - mouse.y) / scale);
+        }
+
+        private static Rect SettingsPopupRect(AppState st)
+        {
+            float width = Mathf.Min(340f, Mathf.Max(180f, st.W - 20f));
+            const float height = 104f;
+            return new Rect(st.W - 10f - width, 26f, width, height);
+        }
+
+        private static Rect SettingRow(Rect popup, int index)
+        {
+            return new Rect(popup.x + 10f, popup.y + 34f + (float)index * 36f, popup.width - 20f, 30f);
+        }
+
+        private static void ApplyScope(AppState st, bool allPlanets)
+        {
+            _settingsOpen = false;
+            _swallowClicksUntil = Time.realtimeSinceStartup + 0.25f;
+            if (st.ShowAllPlanets == allPlanets)
+            {
+                return;
+            }
+            st.ShowAllPlanets = allPlanets;
+            if (ModConfig.ShowAllPlanets != null)
+            {
+                ModConfig.ShowAllPlanets.Value = allPlanets;
+            }
+            try
+            {
+                st.OnScopeChanged();
+            }
+            catch (Exception ex)
+            {
+                Log.Error("切换显示范围失败: " + ex);
+            }
+        }
+
+        private static void DrawSettingsPopup(AppState st)
+        {
+            Rect popup = SettingsPopupRect(st);
+            GUI.Box(popup, GUIContent.none, UiKit.Box);
+            GUI.Label(new Rect(popup.x + 12f, popup.y + 7f, popup.width - 24f, 18f),
+                Locale.T("显示范围", "Display scope"), UiKit.PopupTitle);
+            DrawSettingRow(SettingRow(popup, 0),
+                Locale.T("显示所有星球的储物箱、掉落物", "All planets: boxes and drops"), st.ShowAllPlanets);
+            DrawSettingRow(SettingRow(popup, 1),
+                Locale.T("只显示当前星球的储物箱、掉落物", "Only the current planet"), !st.ShowAllPlanets);
+        }
+
+        private static void DrawSettingRow(Rect rect, string text, bool selected)
+        {
+            GUI.Box(rect, GUIContent.none, selected ? UiKit.RowSel : UiKit.Chip);
+            Rect dot = new Rect(rect.x + 9f, rect.y + (rect.height - 10f) * 0.5f, 10f, 10f);
+            Color previous = GUI.color;
+            GUI.color = selected ? UiKit.Accent : UiKit.Muted;
+            GUI.DrawTexture(dot, UiKit.WhiteTex);
+            GUI.color = previous;
+            GUI.Label(new Rect(rect.x + 26f, rect.y, rect.width - 32f, rect.height), text,
+                selected ? UiKit.OptionTextOn : UiKit.OptionText);
+        }
+
+        private static void DrawSettingsGlyph(Rect rect, bool active)
+        {
+            Color previous = GUI.color;
+            GUI.color = active ? UiKit.Accent : UiKit.Muted;
+            float x = rect.x + 5f;
+            float width = rect.width - 10f;
+            for (int i = 0; i < 3; i++)
+            {
+                float y = rect.y + 6f + (float)i * 4f;
+                GUI.DrawTexture(new Rect(x, y, width, 1.5f), UiKit.WhiteTex);
+                float knob = i == 0 ? 0.25f : (i == 1 ? 0.68f : 0.44f);
+                GUI.DrawTexture(new Rect(x + width * knob, y - 1.5f, 3f, 4.5f), UiKit.WhiteTex);
+            }
+            GUI.color = previous;
+        }
+
+        private static void DrawResizeGrip(Rect grip)
+        {
+            Color previous = GUI.color;
+            GUI.color = new Color(UiKit.Accent.r, UiKit.Accent.g, UiKit.Accent.b, 0.55f);
+            for (int i = 0; i < 3; i++)
+            {
+                float len = 6f + (float)i * 4f;
+                GUI.DrawTexture(new Rect(grip.xMax - 3f - len, grip.yMax - 3f - (float)i * 4f,
+                    len, 1.5f), UiKit.WhiteTex);
+                GUI.DrawTexture(new Rect(grip.xMax - 3f - (float)i * 4f, grip.yMax - 3f - len,
+                    1.5f, len), UiKit.WhiteTex);
+            }
+            GUI.color = previous;
         }
 
         private static void DrawTabs(AppState st, Rect area)
@@ -183,8 +434,12 @@ namespace QuickRemoteStorageBox.UI
             {
                 return;
             }
-            int count = st.Tabs.Count;
-            float tabWidth = Mathf.Clamp((area.width - 6f * (count - 1)) / count, 40f, 104f);
+            int buttonCount = st.Tabs.Count + (st.IsDropTab ? 1 : 0);
+            float tabWidth = Mathf.Clamp(
+                (area.width - 6f * (float)(buttonCount - 1)) / (float)buttonCount, 40f, 104f);
+            int fontSize = tabWidth < 66f ? 9 : (tabWidth < 86f ? 10 : 11);
+            UiKit.Tab.fontSize = fontSize;
+            UiKit.TabOn.fontSize = fontSize;
             float x = area.x;
             float y = area.y + 2f;
             for (int i = 0; i < st.Tabs.Count; i++)
@@ -197,27 +452,54 @@ namespace QuickRemoteStorageBox.UI
                 }
                 x += tabWidth + 6f;
             }
+            if (st.IsDropTab && GUI.Button(new Rect(area.xMax - tabWidth, y, tabWidth, 22f),
+                Locale.T("全部拿取", "Take all"), UiKit.TabOn))
+            {
+                st.Drops.TakeAll(st.IsBuildingDropTab, st.ScopePlanetId);
+            }
         }
 
         private static string TabLabel(int tab)
         {
             switch (tab)
             {
-                case StorageInfo.CatBuilding:
+                case 0:
                     return Locale.T("建筑", "Buildings");
-                case StorageInfo.CatMaterial:
+                case 1:
                     return Locale.T("原材料", "Materials");
-                case StorageInfo.CatMixed:
+                case 2:
                     return Locale.T("混合", "Mixed");
-                case StorageInfo.CatEmpty:
+                case 3:
                     return Locale.T("空箱", "Empty");
+                case AppState.TabDropsBuilding:
+                    return Locale.T("建筑掉落", "Bldg drops");
+                case AppState.TabDropsMaterial:
+                    return Locale.T("材料掉落", "Mat drops");
                 default:
                     return "?";
             }
         }
 
-        private static void DrawGrid(AppState st, Rect view, PanelMetrics metrics)
+        private static string EmptyHint(AppState st, bool drops)
         {
+            if (!st.ShowAllPlanets && st.LocalPlanetId < 0)
+            {
+                return Locale.T("当前不在星球上：只显示当前星球的物品", "Not on a planet: current-planet scope");
+            }
+            if (!drops)
+            {
+                return Locale.T("没有储物箱", "No storage boxes");
+            }
+            return Locale.T("地面上没有掉落物", "No drops on the ground");
+        }
+
+        private static void DrawGrid(AppState st, Rect view)
+        {
+            if (st.IsDropTab)
+            {
+                DrawDropGrid(st, view);
+                return;
+            }
             int tab = st.Tab;
             if (tab < 0 || tab >= st.Categories.Length)
             {
@@ -226,28 +508,19 @@ namespace QuickRemoteStorageBox.UI
             List<StorageInfo> list = st.Categories[tab];
             if (list.Count == 0)
             {
-                GUI.Label(view, Locale.T("没有储物箱", "No storage boxes"), UiKit.Hint);
+                GUI.Label(view, EmptyHint(st, false), UiKit.Hint);
                 return;
             }
-
+            PanelMetrics metrics = PanelLayout.Measure(st.W, st.H);
             float pitch = metrics.Pitch;
             float cell = metrics.Cell;
             int visibleRows = metrics.VisibleRows;
             int rowCount = (list.Count + Cols - 1) / Cols;
             float contentHeight = Mathf.Max(view.height, rowCount * pitch - 4f);
             float maxScroll = Mathf.Max(0f, contentHeight - view.height);
-            if (st.BoxScroll.y > maxScroll)
-            {
-                st.BoxScroll.y = maxScroll;
-            }
-            if (st.BoxScroll.y < 0f)
-            {
-                st.BoxScroll.y = 0f;
-            }
-
+            st.BoxScroll.y = Mathf.Clamp(st.BoxScroll.y, 0f, maxScroll);
             Rect contentRect = new Rect(0f, 0f, metrics.ContentWidth, contentHeight);
-            st.BoxScroll = GUI.BeginScrollView(
-                view, st.BoxScroll, contentRect, false, rowCount > visibleRows);
+            st.BoxScroll = GUI.BeginScrollView(view, st.BoxScroll, contentRect, false, rowCount > visibleRows);
             try
             {
                 int firstRow = Mathf.Clamp(
@@ -261,7 +534,6 @@ namespace QuickRemoteStorageBox.UI
                             GUIContent.none, UiKit.SlotEmpty);
                     }
                 }
-
                 for (int row = firstRow; row < endRow; row++)
                 {
                     for (int col = 0; col < Cols; col++)
@@ -271,19 +543,101 @@ namespace QuickRemoteStorageBox.UI
                         {
                             break;
                         }
+                        DrawCell(st, new Rect(col * pitch, row * pitch, cell, cell), list[index], cell);
+                    }
+                }
+            }
+            finally
+            {
+                GUI.EndScrollView();
+            }
+        }
+
+        private static void DrawCell(AppState st, Rect rect, StorageInfo box, float cell)
+        {
+            if (GUI.Button(rect, GUIContent.none, UiKit.Slot))
+            {
+                OpenBox(st, box);
+            }
+            float inset = Mathf.Max(2f, cell * 0.0833f);
+            UiKit.DrawStorageIcon(
+                new Rect(rect.x + inset, rect.y + inset, rect.width - inset * 2f, rect.height - inset * 2f), box);
+            if (box != null && box.ShowCount && box.TotalCount > 0)
+            {
+                UiKit.DrawCount(rect, box.TotalCount);
+            }
+            if (box != null && st.Selected != null && st.Selected.Key == box.Key)
+            {
+                UiKit.DrawCorners(rect,
+                    new Color(UiKit.Accent.r, UiKit.Accent.g, UiKit.Accent.b, 0.85f),
+                    Mathf.Max(5f, cell * 0.15f), Mathf.Max(1.5f, cell * 0.033f));
+            }
+        }
+
+        private static void DrawDropGrid(AppState st, Rect view)
+        {
+            DropState drops = st.Drops;
+            List<DropEntry> list = st.IsBuildingDropTab ? drops.Building : drops.Material;
+            if (list.Count == 0)
+            {
+                GUI.Label(view,
+                    drops.TypeCount > 0
+                        ? Locale.T("这个分类下没有掉落物", "No drops in this category")
+                        : EmptyHint(st, true), UiKit.Hint);
+                drops.HoverItemId = 0;
+                drops.HoverCount = 0;
+                return;
+            }
+            PanelMetrics metrics = PanelLayout.Measure(st.W, st.H);
+            float pitch = metrics.Pitch;
+            float cell = metrics.Cell;
+            int visibleRows = metrics.VisibleRows;
+            int rowCount = (list.Count + Cols - 1) / Cols;
+            float contentHeight = Mathf.Max(view.height, rowCount * pitch - 4f);
+            float maxScroll = Mathf.Max(0f, contentHeight - view.height);
+            drops.Scroll.y = Mathf.Clamp(drops.Scroll.y, 0f, maxScroll);
+            Rect contentRect = new Rect(0f, 0f, metrics.ContentWidth, contentHeight);
+            drops.Scroll = GUI.BeginScrollView(view, drops.Scroll, contentRect, false, rowCount > visibleRows);
+            int clickedItemId = 0;
+            int hoverItemId = 0;
+            long hoverCount = 0L;
+            try
+            {
+                int firstRow = Mathf.Clamp(
+                    Mathf.FloorToInt(drops.Scroll.y / pitch), 0, Mathf.Max(0, rowCount - 1));
+                int endRow = Mathf.Min(rowCount, firstRow + visibleRows + 1);
+                for (int row = firstRow; row < endRow; row++)
+                {
+                    for (int col = 0; col < Cols; col++)
+                    {
+                        GUI.Box(new Rect(col * pitch, row * pitch, cell, cell),
+                            GUIContent.none, UiKit.SlotEmpty);
+                    }
+                }
+                float inset = Mathf.Max(2f, cell * 0.0833f);
+                for (int row = firstRow; row < endRow; row++)
+                {
+                    for (int col = 0; col < Cols; col++)
+                    {
+                        int index = row * Cols + col;
+                        if (index >= list.Count)
+                        {
+                            break;
+                        }
+                        DropEntry entry = list[index];
                         Rect rect = new Rect(col * pitch, row * pitch, cell, cell);
-                        StorageInfo box = list[index];
                         if (GUI.Button(rect, GUIContent.none, UiKit.Slot))
                         {
-                            OpenBox(st, box);
+                            clickedItemId = entry.ItemId;
                         }
-                        float inset = Mathf.Max(2f, cell * 0.0833f);
-                        UiKit.DrawStorageIcon(
+                        UiKit.DrawItemIcon(
                             new Rect(rect.x + inset, rect.y + inset,
-                                rect.width - inset * 2f, rect.height - inset * 2f), box);
-                        if (box.ShowCount && box.TotalCount > 0)
+                                rect.width - inset * 2f, rect.height - inset * 2f), entry.ItemId);
+                        UiKit.DrawCount(rect, entry.Count);
+                        if (Event.current != null && rect.Contains(Event.current.mousePosition))
                         {
-                            UiKit.DrawCount(rect, box.TotalCount);
+                            hoverItemId = entry.ItemId;
+                            hoverCount = entry.Count;
                         }
                     }
                 }
@@ -292,6 +646,60 @@ namespace QuickRemoteStorageBox.UI
             {
                 GUI.EndScrollView();
             }
+            drops.HoverItemId = hoverItemId;
+            drops.HoverCount = hoverCount;
+            if (hoverItemId > 0)
+            {
+                DrawDropTooltip(st, hoverItemId, hoverCount);
+            }
+            if (clickedItemId > 0)
+            {
+                drops.Take(clickedItemId, st.ScopePlanetId);
+            }
+        }
+
+        private static void DrawDropTooltip(AppState st, int itemId, long count)
+        {
+            string name = ItemDb.Name(itemId);
+            string type = ItemDb.TypeText(itemId);
+            string text = name + "\n" + type + " · " + Locale.Exact(count) + Locale.T(" 个", " items");
+            if (itemId == 1099)
+            {
+                text += "\n" + Locale.T("（沙土：拿取后存入沙土池）", "(soil pile: goes to the sand pool)");
+            }
+            text += "\n" + Locale.T("点击 → 全部拿取", "Click -> take all");
+            GUIContent content = new GUIContent(text);
+            float width = Mathf.Min(300f, st.W - 24f);
+            float height = UiKit.Tooltip.CalcHeight(content, width);
+            Vector2 mouse = Event.current.mousePosition;
+            float x = mouse.x + 16f;
+            float y = mouse.y + 12f;
+            if (x + width > st.W - 6f)
+            {
+                x = st.W - 6f - width;
+            }
+            if (y + height > st.H - 6f)
+            {
+                y = mouse.y - height - 8f;
+            }
+            x = Mathf.Max(4f, x);
+            y = Mathf.Max(4f, y);
+            GUI.Box(new Rect(x, y, width, height), content, UiKit.Tooltip);
+        }
+
+        private static void DrawDropStatus(AppState st)
+        {
+            string status = st.Drops.CurrentStatus;
+            if (string.IsNullOrEmpty(status))
+            {
+                return;
+            }
+            GUIContent content = new GUIContent(status);
+            float width = Mathf.Min(460f, st.W - 32f);
+            float height = UiKit.Tooltip.CalcHeight(content, width);
+            float x = Mathf.Round((st.W - width) * 0.5f);
+            GUI.Box(new Rect(x, st.H - height - 22f, width, height), content,
+                st.Drops.StatusError ? UiKit.ToastBad : UiKit.Toast);
         }
 
         private static void OpenBox(AppState st, StorageInfo box)
@@ -303,11 +711,12 @@ namespace QuickRemoteStorageBox.UI
             if (box.StorageId <= 0)
             {
                 Log.Warn("储物箱已失效，重新扫描: storageId=" + box.StorageId);
-                st.Scan();
+                st.Scan(true);
                 return;
             }
             if (NativeStorage.TryOpen(box))
             {
+                st.Selected = box;
                 _closeRequested = true;
                 return;
             }

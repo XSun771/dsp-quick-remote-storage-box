@@ -9,12 +9,14 @@ namespace QuickRemoteStorageBox.Game
         private static readonly Dictionary<int, ItemProto> Protos = new Dictionary<int, ItemProto>();
         private static readonly Dictionary<int, Sprite> Icons = new Dictionary<int, Sprite>();
         private static readonly Dictionary<int, int> Categories = new Dictionary<int, int>();
+        private static readonly Dictionary<int, string> TypeTexts = new Dictionary<int, string>();
 
         public static void Clear()
         {
             Protos.Clear();
             Icons.Clear();
             Categories.Clear();
+            TypeTexts.Clear();
         }
 
         public static ItemProto Get(int itemId)
@@ -136,6 +138,33 @@ namespace QuickRemoteStorageBox.Game
             category = proto != null ? (int)proto.Type : 0;
             Categories[itemId] = category;
             return category;
+        }
+
+        public static string TypeText(int itemId)
+        {
+            if (TypeTexts.TryGetValue(itemId, out string text))
+            {
+                return text;
+            }
+            ItemProto proto = Get(itemId);
+            text = null;
+            if (proto != null)
+            {
+                try
+                {
+                    text = proto.typeString;
+                }
+                catch
+                {
+                    text = null;
+                }
+            }
+            if (string.IsNullOrEmpty(text))
+            {
+                text = Locale.CategoryName(Category(itemId));
+            }
+            TypeTexts[itemId] = text;
+            return text;
         }
     }
 }

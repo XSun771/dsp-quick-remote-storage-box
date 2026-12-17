@@ -98,6 +98,10 @@ namespace QuickRemoteStorageBox
                 prefix: AccessTools.Method(typeof(StorageWindowOpenInterceptPatch), "Prefix"));
             Patch(typeof(UIGame), "_OnUpdate", null,
                 prefix: AccessTools.Method(typeof(UIGameUpdateEscapeGuardPatch), "Prefix"));
+            Patch(typeof(TrashSystem), "AddTrashFromGroundEnemy",
+                new[] { typeof(int), typeof(int), typeof(int), typeof(int), typeof(PlanetFactory) },
+                prefix: AccessTools.Method(typeof(TrashDropLifePatch), "Prefix"),
+                required: false);
         }
 
         private void Patch(
@@ -106,7 +110,8 @@ namespace QuickRemoteStorageBox
             Type[] args,
             MethodInfo prefix = null,
             MethodInfo postfix = null,
-            MethodInfo finalizer = null)
+            MethodInfo finalizer = null,
+            bool required = true)
         {
             string label = type.Name + "." + name;
             try
@@ -114,7 +119,14 @@ namespace QuickRemoteStorageBox
                 MethodInfo method = AccessTools.Method(type, name, args);
                 if (method == null)
                 {
-                    Log.Error("挂钩失败，找不到方法：" + label);
+                    if (required)
+                    {
+                        Log.Error("挂钩失败，找不到方法：" + label);
+                    }
+                    else
+                    {
+                        Log.Warn("可选挂钩未找到方法，已跳过：" + label);
+                    }
                     return;
                 }
                 _harmony.Patch(

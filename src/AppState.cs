@@ -9,6 +9,9 @@ namespace QuickRemoteStorageBox
     {
         public static readonly AppState Instance = new AppState();
 
+        public const int TabDropsBuilding = 10;
+        public const int TabDropsMaterial = 11;
+
         public bool Open;
         public bool Visible;
         public float X = -1f;
@@ -31,6 +34,13 @@ namespace QuickRemoteStorageBox
         public Vector2 BoxScroll;
         public bool ShowEmpty = true;
         public bool ShowAllPlanets = true;
+        public StorageInfo Selected;
+        public bool RefreshDirty = true;
+        public double LastScan;
+        public double LastStructureScan;
+        private int _lastLocalPlanetId = int.MinValue;
+
+        public readonly DropState Drops = new DropState();
 
         public int Tab
         {
@@ -51,6 +61,20 @@ namespace QuickRemoteStorageBox
                 }
                 return Tabs[index];
             }
+        }
+
+        public bool IsDropTab
+        {
+            get
+            {
+                int tab = Tab;
+                return tab == TabDropsBuilding || tab == TabDropsMaterial;
+            }
+        }
+
+        public bool IsBuildingDropTab
+        {
+            get { return Tab == TabDropsBuilding; }
         }
 
         public int LocalPlanetId
@@ -86,10 +110,47 @@ namespace QuickRemoteStorageBox
                 W = w > 0f ? w : ModConfig.DefaultWindowW;
                 H = h > 0f ? h : ModConfig.DefaultWindowH;
                 PositionInitialized = X >= 0f && Y >= 0f;
+                Drops.LoadFromConfig();
             }
             catch (Exception ex)
             {
                 Log.Warn("读取配置失败: " + ex.Message);
+            }
+        }
+
+        public void SaveWindowPosition()
+        {
+            try
+            {
+                if (ModConfig.WindowX != null)
+                {
+                    ModConfig.WindowX.Value = X;
+                }
+                if (ModConfig.WindowY != null)
+                {
+                    ModConfig.WindowY.Value = Y;
+                }
+                if (ModConfig.WindowW != null)
+                {
+                    ModConfig.WindowW.Value = W;
+                }
+                if (ModConfig.WindowH != null)
+                {
+                    ModConfig.WindowH.Value = H;
+                }
+                if (ModConfig.ShowEmptyBoxes != null)
+                {
+                    ModConfig.ShowEmptyBoxes.Value = ShowEmpty;
+                }
+                if (ModConfig.ShowAllPlanets != null)
+                {
+                    ModConfig.ShowAllPlanets.Value = ShowAllPlanets;
+                }
+                Drops.SaveConfig();
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("保存窗口配置失败: " + ex.Message);
             }
         }
 
@@ -112,9 +173,12 @@ namespace QuickRemoteStorageBox
             {
                 ModConfig.RefreshLocale();
                 ItemDb.Clear();
-                Scan();
-                TabIndex = IndexOfTab(PickDefaultTab());
+                RefreshDirty = true;
                 BoxScroll = Vector2.zero;
+                Drops.Scroll = Vector2.zero;
+                Scan(manual: true);
+                Drops.Scan(ScopePlanetId);
+                TabIndex = IndexOfTab(PickDefaultTab());
             }
             catch (Exception ex)
             {
@@ -126,9 +190,131 @@ namespace QuickRemoteStorageBox
         {
             Open = false;
             Visible = false;
+            SaveWindowPosition();
         }
 
-        public void Scan()
+        public void SetStatus(string text, bool error)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return;
+            }
+            if (error)
+            {
+                Log.Warn(text);
+            }
+            else
+            {
+                Log.Info(text);
+            }
+        }
+
+        public void TickRefresh()
+        {
+            double now = Time.realtimeSinceStartup;
+            int hz = 60;
+            try
+            {
+                if (ModConfig.RefreshHz != null)
+                {
+                    hz = ModConfig.RefreshHz.Value;
+                }
+            }
+            catch
+            {
+            }
+            hz = Mathf.Clamp(hz, 1, 240);
+            double interval = 1.0 / hz;
+            if (LastScan > 0.0)
+            {
+                if (now - LastScan < interval * 0.9)
+                {
+                    return;
+                }
+                LastScan += interval;
+                if (now - LastScan > interval)
+                {
+                    LastScan = now;
+                }
+            }
+            else
+            {
+                LastScan = now;
+            }
+            int localPlanetId = LocalPlanetId;
+            if (!IsDropTab)
+            {
+                if (RefreshDirty || now - LastStructureScan >= 0.25 || localPlanetId != _lastLocalPlanetId)
+                {
+                    Scan(manual: false);
+                }
+                else
+                {
+                    RefreshValues();
+                }
+            }
+            Drops.Scan(ScopePlanetId);
+        }
+
+        private void RefreshValues()
+        {
+            bool invalid = false;
+            for (int i = 0; i < Groups.Count; i++)
+            {
+                PlanetGroup group = Groups[i];
+                for (int j = 0; j < group.Storages.Count; j++)
+                {
+                    StorageInfo info = group.Storages[j];
+                    if (info == null)
+                    {
+                        invalid = true;
+                        continue;
+                    }
+                    StorageComponent storage = info.Storage;
+                    if (storage == null || storage.id != info.StorageId || storage.grids == null
+                        || storage.entityId != info.EntityId)
+                    {
+                        invalid = true;
+                        continue;
+                    }
+                    try
+                    {
+                        info.Refresh();
+                    }
+                    catch
+                    {
+                        invalid = true;
+                    }
+                }
+            }
+            if (invalid)
+            {
+                Scan(manual: false);
+                return;
+            }
+            if (Selected != null && !ContainsKey(Selected.Key))
+            {
+                Selected = null;
+            }
+            RebuildCategories();
+            if (Selected == null)
+            {
+                SelectFirst();
+            }
+        }
+
+        public void OnScopeChanged()
+        {
+            BoxScroll = Vector2.zero;
+            Drops.Scroll = Vector2.zero;
+            Selected = null;
+            RefreshDirty = true;
+            Scan(manual: false);
+            Drops.Scan(ScopePlanetId);
+            LastScan = Time.realtimeSinceStartup;
+        }
+
+        public void Scan(bool manual)
         {
             try
             {
@@ -146,15 +332,111 @@ namespace QuickRemoteStorageBox
                     }
                 }
                 Groups = StorageScanner.Scan(previous, ScopePlanetId);
+                LastScan = Time.realtimeSinceStartup;
+                LastStructureScan = LastScan;
+                _lastLocalPlanetId = LocalPlanetId;
+                RefreshDirty = false;
+                if (Selected != null && !ContainsKey(Selected.Key))
+                {
+                    Selected = null;
+                }
                 RebuildCategories();
+                if (Selected == null)
+                {
+                    SelectFirst();
+                }
+                if (manual)
+                {
+                    if (Groups.Count == 0)
+                    {
+                        SetStatus(Locale.T(
+                            "没有找到任何储物箱：先在地面上放几个储物箱吧。",
+                            "No storage boxes found. Place some storage boxes first."), true);
+                    }
+                    else
+                    {
+                        SetStatus(string.Format(Locale.T(
+                            "已刷新：{0} 个星球，{1} 个储物箱，{2} 个有物品。",
+                            "Refreshed: {0} planets, {1} boxes, {2} non-empty."),
+                            Groups.Count, CountBoxes(), CountNonEmptyBoxes()), false);
+                    }
+                }
             }
             catch (Exception ex)
             {
                 Log.Error("扫描储物箱失败: " + ex);
+                SetStatus("扫描失败: " + ex.Message, true);
             }
         }
 
-        private void RebuildCategories()
+        public int CountBoxes()
+        {
+            int count = 0;
+            for (int i = 0; i < Groups.Count; i++)
+            {
+                count += Groups[i].Storages.Count;
+            }
+            return count;
+        }
+
+        private int CountNonEmptyBoxes()
+        {
+            int count = 0;
+            for (int i = 0; i < Groups.Count; i++)
+            {
+                PlanetGroup group = Groups[i];
+                for (int j = 0; j < group.Storages.Count; j++)
+                {
+                    if (group.Storages[j].TotalCount > 0)
+                    {
+                        count++;
+                    }
+                }
+            }
+            return count;
+        }
+
+        public bool ContainsKey(string key)
+        {
+            if (string.IsNullOrEmpty(key))
+            {
+                return false;
+            }
+            for (int i = 0; i < Groups.Count; i++)
+            {
+                PlanetGroup group = Groups[i];
+                for (int j = 0; j < group.Storages.Count; j++)
+                {
+                    if (group.Storages[j].Key == key)
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        public StorageInfo FindByKey(string key)
+        {
+            if (string.IsNullOrEmpty(key))
+            {
+                return null;
+            }
+            for (int i = 0; i < Groups.Count; i++)
+            {
+                PlanetGroup group = Groups[i];
+                for (int j = 0; j < group.Storages.Count; j++)
+                {
+                    if (group.Storages[j].Key == key)
+                    {
+                        return group.Storages[j];
+                    }
+                }
+            }
+            return null;
+        }
+
+        public void RebuildCategories()
         {
             for (int i = 0; i < Categories.Length; i++)
             {
@@ -166,14 +448,14 @@ namespace QuickRemoteStorageBox
                 for (int j = 0; j < group.Storages.Count; j++)
                 {
                     StorageInfo info = group.Storages[j];
+                    if (!ShowEmpty && info.TotalCount <= 0)
+                    {
+                        continue;
+                    }
                     int category = info.Category;
                     if (category < 0 || category >= Categories.Length)
                     {
                         category = StorageInfo.CatMixed;
-                    }
-                    if (category == StorageInfo.CatEmpty && !ShowEmpty)
-                    {
-                        continue;
                     }
                     Categories[category].Add(info);
                 }
@@ -196,6 +478,8 @@ namespace QuickRemoteStorageBox
             {
                 Tabs.Add(StorageInfo.CatEmpty);
             }
+            Tabs.Add(TabDropsBuilding);
+            Tabs.Add(TabDropsMaterial);
             int index = Tabs.IndexOf(current);
             TabIndex = index >= 0 ? index : 0;
         }
@@ -225,7 +509,7 @@ namespace QuickRemoteStorageBox
         {
             int bestTab = StorageInfo.CatBuilding;
             int bestCount = 0;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i <= 2; i++)
             {
                 int count = Categories[i].Count;
                 if (count > bestCount)
@@ -242,6 +526,14 @@ namespace QuickRemoteStorageBox
             {
                 return StorageInfo.CatEmpty;
             }
+            if (Drops.Building.Count > 0)
+            {
+                return TabDropsBuilding;
+            }
+            if (Drops.Material.Count > 0)
+            {
+                return TabDropsMaterial;
+            }
             return StorageInfo.CatBuilding;
         }
 
@@ -251,7 +543,22 @@ namespace QuickRemoteStorageBox
             {
                 TabIndex = index;
                 BoxScroll = Vector2.zero;
+                Drops.Scroll = Vector2.zero;
+                RefreshDirty = true;
             }
+        }
+
+        public void SelectFirst()
+        {
+            Selected = null;
+            for (int i = 0; i < Categories.Length && Selected == null; i++)
+            {
+                if (Categories[i].Count > 0)
+                {
+                    Selected = Categories[i][0];
+                }
+            }
+            BoxScroll = Vector2.zero;
         }
     }
 }

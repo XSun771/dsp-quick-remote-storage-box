@@ -93,4 +93,27 @@ namespace QuickRemoteStorageBox
             }
         }
     }
+
+    internal static class TrashDropLifePatch
+    {
+        private const int MaxKeptTrash = 20000;
+
+        private static void Prefix(TrashSystem __instance, ref int life)
+        {
+            try
+            {
+                if (ModConfig.KeepEnemyDrops != null
+                    && ModConfig.KeepEnemyDrops.Value
+                    && __instance != null
+                    && __instance.trashCount < MaxKeptTrash)
+                {
+                    life = 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("KeepEnemyDrops 补丁异常: " + ex.Message);
+            }
+        }
+    }
 }
