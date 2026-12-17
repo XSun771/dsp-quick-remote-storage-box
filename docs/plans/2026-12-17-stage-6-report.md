@@ -133,11 +133,12 @@ BepInEx\plugins\QuickRemoteStorageBox\QuickRemoteStorageBox.dll
 
 ## 6. Git 发布
 
-- 最终文档和阶段报告的发布提交。
-- 最终分支：`main`、`develop`、`release/v1.0.0`。
+- 最终文档和阶段报告已提交；`main`、`develop`、`release/v1.0.0` 指向同一发布提交（包含本报告）。
 - 按既定计划不创建 tag、不创建 GitHub Release。
 - 远端：`git@github.com:XSun771/dsp-quick-remote-storage-box.git`。
-- 推送状态与最终提交哈希以最终汇报为准。
+- 本环境直接访问 `github.com:22` 的连接被对端关闭；通过 `ssh.github.com:443` 成功认证并推送。`origin` 的既有 SSH 配置保持不变。
+- 远端 `main` 原有 GitHub 初始 LICENSE 提交（版权行 `X.Sun`）已合并进最终历史；发布树中的 LICENSE 保留本项目确认的 `Copyright (c) 2026 XSun771` 及原项目归属说明。
+- 最终提交哈希和远端引用以 `git log` / `git ls-remote` 为准。
 
 ## 7. 遗留与限制
 
