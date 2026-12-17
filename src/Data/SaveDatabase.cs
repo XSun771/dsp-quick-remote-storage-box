@@ -36,9 +36,8 @@ namespace QuickRemoteStorageBox.Data
     }
 
     /// <summary>
-    /// Per-save metadata database. Content fields (custom names and the last
-    /// non-empty item list) are persisted here as the later stages start using
-    /// them, while this stage owns first-access records and missing cleanup.
+    /// Per-save device metadata: custom names, first-access timestamps, the last
+    /// non-empty item-id list, and missing-record cleanup for the current save.
     /// </summary>
     public static class SaveDatabase
     {
@@ -55,8 +54,6 @@ namespace QuickRemoteStorageBox.Data
         private static string _backupPath;
         private static bool _initialized;
         private static bool _blocked;
-        private static bool _dirty;
-        private static bool _needCreate;
 
         public static string LoadedSaveName
         {
@@ -140,8 +137,6 @@ namespace QuickRemoteStorageBox.Data
             _backupPath = null;
             _initialized = false;
             _blocked = false;
-            _dirty = false;
-            _needCreate = false;
         }
 
         private static void Apply(SaveFileData file)
@@ -287,7 +282,6 @@ namespace QuickRemoteStorageBox.Data
             _backupPath = _path + ".bak";
             if (!File.Exists(_path))
             {
-                _needCreate = true;
                 return true;
             }
 
@@ -308,7 +302,6 @@ namespace QuickRemoteStorageBox.Data
             if (TryLoadFile(_backupPath, saveName, out file, out unsupported))
             {
                 Apply(file);
-                _needCreate = true;
                 Log.Warn("已从备份恢复存档数据库：" + _backupPath);
                 return true;
             }
@@ -318,7 +311,6 @@ namespace QuickRemoteStorageBox.Data
                 return false;
             }
             Log.Error("存档数据库与备份均无法读取，将从空数据库开始：" + _path);
-            _needCreate = true;
             return true;
         }
 
@@ -407,8 +399,6 @@ namespace QuickRemoteStorageBox.Data
                 {
                     File.Move(temp, _path);
                 }
-                _dirty = false;
-                _needCreate = false;
                 return true;
             }
             catch (Exception ex)
@@ -428,53 +418,142 @@ namespace QuickRemoteStorageBox.Data
             }
         }
 
-        public static void OnPanelOpened()
+        private static bool IsLoadedForCurrentSave()
         {
+            if (!_initialized || _blocked || _devices == null)
+            {
+                return false;
+            }
+            string saveName = ReadGameSaveName();
+            return saveName != null && string.Equals(saveName, _loadedSave, StringComparison.Ordinal);
+        }
+
+        private static List<int> NormalizeContentIds(IEnumerable<int> ids)
+        {
+            HashSet<int> seen = new HashSet<int>();
+            List<int> list = new List<int>();
+            if (ids != null)
+            {
+                foreach (int id in ids)
+                {
+                    if (id > 0 && seen.Add(id))
+                    {
+                        list.Add(id);
+                    }
+                }
+            }
+            StorageContent.SortItemIds(list);
+            return list;
+        }
+
+        private static void ApplyContent(string key, IEnumerable<int> ids)
+        {
+            if (_devices == null || string.IsNullOrEmpty(key) || ids == null)
+            {
+                return;
+            }
+            List<int> normalized = NormalizeContentIds(ids);
+            if (normalized.Count == 0)
+            {
+                return;
+            }
+            if (!_devices.TryGetValue(key, out DeviceRecord record))
+            {
+                record = new DeviceRecord();
+                _devices[key] = record;
+            }
+            record.LastNonEmptyItemIds = normalized;
+        }
+
+        private static DeviceRecord GetOrCreateRecord(string key)
+        {
+            if (!_devices.TryGetValue(key, out DeviceRecord record))
+            {
+                record = new DeviceRecord();
+                _devices[key] = record;
+            }
+            return record;
+        }
+
+        private static void UpdateAllContent()
+        {
+            if (GameMain.data == null || GameMain.mainPlayer == null || !GameMain.isRunning)
+            {
+                return;
+            }
             if (!EnsureLoaded() || _blocked)
             {
                 return;
             }
-            bool complete = StorageScanner.TryCollectAllKeys(Keys);
-            if (complete)
+            Dictionary<string, List<int>> contents = new Dictionary<string, List<int>>();
+            if (!StorageScanner.TryCollectAllContents(contents))
             {
-                if (PruneMissing(Keys))
+                Log.Warn("储物箱全量扫描不完整，跳过本次数据库内容更新与缺失记录清理。");
+                return;
+            }
+            foreach (KeyValuePair<string, List<int>> pair in contents)
+            {
+                if (pair.Value != null && pair.Value.Count > 0)
                 {
-                    _dirty = true;
+                    ApplyContent(pair.Key, pair.Value);
                 }
             }
-            else
+            Keys.Clear();
+            foreach (string key in contents.Keys)
             {
-                Log.Warn("储物箱全量扫描不完整，跳过本次缺失记录清理。");
+                Keys.Add(key);
             }
-            if (_needCreate || _dirty)
+            PruneMissing(Keys);
+            SaveToDisk();
+        }
+
+        public static void OnPanelOpened()
+        {
+            UpdateAllContent();
+        }
+
+        public static void OnPanelClosed()
+        {
+            UpdateAllContent();
+        }
+
+        public static void OnHoverContent(string key, List<int> currentIds)
+        {
+            if (string.IsNullOrEmpty(key) || !GameMain.isRunning)
+            {
+                return;
+            }
+            if (!EnsureLoaded() || _blocked || _devices == null)
+            {
+                return;
+            }
+            bool hasContent = currentIds != null && currentIds.Count > 0;
+            if (hasContent)
+            {
+                ApplyContent(key, currentIds);
+            }
+            if (hasContent || _devices.ContainsKey(key))
             {
                 SaveToDisk();
             }
         }
 
-        public static void OnPanelClosed()
+        public static void OnNativeStorageClosed(string key, List<int> currentIds)
         {
-            if (GameMain.data == null || GameMain.mainPlayer == null)
+            if (string.IsNullOrEmpty(key) || !GameMain.isRunning)
             {
                 return;
             }
-            if (!EnsureLoaded() || _blocked)
+            if (!EnsureLoaded() || _blocked || _devices == null)
             {
                 return;
             }
-            bool complete = StorageScanner.TryCollectAllKeys(Keys);
-            if (complete)
+            bool hasContent = currentIds != null && currentIds.Count > 0;
+            if (hasContent)
             {
-                if (PruneMissing(Keys))
-                {
-                    _dirty = true;
-                }
+                ApplyContent(key, currentIds);
             }
-            else
-            {
-                Log.Warn("储物箱全量扫描不完整，跳过本次缺失记录清理。");
-            }
-            if (_dirty)
+            if (hasContent || _devices.ContainsKey(key))
             {
                 SaveToDisk();
             }
@@ -483,12 +562,7 @@ namespace QuickRemoteStorageBox.Data
         public static bool TryGetFirstAccess(string key, out DateTimeOffset access)
         {
             access = default(DateTimeOffset);
-            if (!_initialized || _blocked || _devices == null || string.IsNullOrEmpty(key))
-            {
-                return false;
-            }
-            string saveName = ReadGameSaveName();
-            if (saveName == null || !string.Equals(saveName, _loadedSave, StringComparison.Ordinal))
+            if (string.IsNullOrEmpty(key) || !IsLoadedForCurrentSave())
             {
                 return false;
             }
@@ -499,9 +573,39 @@ namespace QuickRemoteStorageBox.Data
             return TryGetAccess(record, out access);
         }
 
-        public static bool MarkOpened(string key)
+        public static string GetCustomName(string key)
         {
-            if (string.IsNullOrEmpty(key))
+            if (string.IsNullOrEmpty(key) || !IsLoadedForCurrentSave())
+            {
+                return "";
+            }
+            if (!_devices.TryGetValue(key, out DeviceRecord record) || record.CustomName == null)
+            {
+                return "";
+            }
+            return record.CustomName;
+        }
+
+        public static bool TryGetLastNonEmptyItemIds(string key, out List<int> ids)
+        {
+            ids = null;
+            if (string.IsNullOrEmpty(key) || !IsLoadedForCurrentSave())
+            {
+                return false;
+            }
+            if (!_devices.TryGetValue(key, out DeviceRecord record)
+                || record.LastNonEmptyItemIds == null
+                || record.LastNonEmptyItemIds.Count == 0)
+            {
+                return false;
+            }
+            ids = new List<int>(record.LastNonEmptyItemIds);
+            return true;
+        }
+
+        public static bool SetCustomName(string key, string name)
+        {
+            if (string.IsNullOrEmpty(key) || !GameMain.isRunning)
             {
                 return false;
             }
@@ -509,24 +613,54 @@ namespace QuickRemoteStorageBox.Data
             {
                 return false;
             }
+            string safeName = TextUtil.TruncateTextElements(name ?? "", 30);
             if (!_devices.TryGetValue(key, out DeviceRecord record))
             {
+                if (safeName.Length == 0)
+                {
+                    return false;
+                }
                 record = new DeviceRecord();
                 _devices[key] = record;
             }
-            if (TryGetAccess(record, out DateTimeOffset _))
+            bool changed = !string.Equals(record.CustomName ?? "", safeName, StringComparison.Ordinal);
+            record.CustomName = safeName;
+            if (IsRecordEmpty(record))
+            {
+                _devices.Remove(key);
+            }
+            SaveToDisk();
+            return changed;
+        }
+
+        public static bool OnStorageOpened(string key, List<int> currentIds)
+        {
+            if (string.IsNullOrEmpty(key) || !GameMain.isRunning)
             {
                 return false;
             }
-            record.FirstAccessUtc = DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture);
-            _dirty = true;
+            if (!EnsureLoaded() || _blocked || _devices == null)
+            {
+                return false;
+            }
+            DeviceRecord record = GetOrCreateRecord(key);
+            bool firstAccessAdded = false;
+            if (!TryGetAccess(record, out DateTimeOffset _))
+            {
+                record.FirstAccessUtc = DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+                firstAccessAdded = true;
+            }
+            if (currentIds != null && currentIds.Count > 0)
+            {
+                ApplyContent(key, currentIds);
+            }
             SaveToDisk();
-            return true;
+            return firstAccessAdded;
         }
 
         public static bool RemoveAccess(string key)
         {
-            if (string.IsNullOrEmpty(key))
+            if (string.IsNullOrEmpty(key) || !GameMain.isRunning)
             {
                 return false;
             }
@@ -547,7 +681,6 @@ namespace QuickRemoteStorageBox.Data
             {
                 _devices.Remove(key);
             }
-            _dirty = true;
             SaveToDisk();
             return true;
         }

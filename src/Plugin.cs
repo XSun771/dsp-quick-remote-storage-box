@@ -84,6 +84,9 @@ namespace QuickRemoteStorageBox
 
         private void PatchCritical()
         {
+            Patch(typeof(VFInput), "OnUpdate", null,
+                prefix: AccessTools.Method(typeof(VfInputOnUpdatePatch), "Prefix"),
+                required: false);
             Patch(typeof(VFInput), "UpdateGameStates", null,
                 postfix: AccessTools.Method(typeof(VfInputUpdateGameStatesPatch), "Postfix"));
             Patch(typeof(UIGame), "OnPlayerInspecteeChange",

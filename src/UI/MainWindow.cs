@@ -22,6 +22,7 @@ namespace QuickRemoteStorageBox.UI
         private static Vector2 _resizeStartMouse;
         private static float _resizeStartW;
         private static float _resizeStartH;
+        private static string _lastStorageHoverKey;
 
         public static bool PointerOverWindow { get; private set; }
 
@@ -33,6 +34,7 @@ namespace QuickRemoteStorageBox.UI
                 NativeStorage.Tick();
                 if (GameMain.data == null || GameMain.mainPlayer == null)
                 {
+                    RenameUi.Discard();
                     if (st.Open)
                     {
                         st.Close();
@@ -42,13 +44,23 @@ namespace QuickRemoteStorageBox.UI
                     return;
                 }
 
-                if (ModConfig.Hotkey != null && !VFInput.inputing && ModConfig.Hotkey.Value.IsDown())
+                if (ModConfig.Hotkey != null && !VFInput.inputing && !RenameUi.Focused
+                    && ModConfig.Hotkey.Value.IsDown())
                 {
-                    st.Toggle();
+                    if (st.Open)
+                    {
+                        RenameUi.CommitAndClose();
+                        st.Close();
+                    }
+                    else
+                    {
+                        st.OpenPanel();
+                    }
                 }
 
                 if (!st.Open)
                 {
+                    RenameUi.Discard();
                     ResetInputState();
                     ResetPointer();
                     return;
@@ -74,6 +86,7 @@ namespace QuickRemoteStorageBox.UI
                 st.Visible = !paused && !fullscreen;
                 if (!st.Visible)
                 {
+                    RenameUi.OnPanelHidden();
                     ResetInputState();
                     ResetPointer();
                     return;
@@ -98,6 +111,7 @@ namespace QuickRemoteStorageBox.UI
             _settingsOpen = false;
             _contextMenuOpen = false;
             _contextMenuKey = null;
+            _lastStorageHoverKey = null;
         }
 
         private static void ResetPointer()
@@ -113,7 +127,8 @@ namespace QuickRemoteStorageBox.UI
                 float scale = st.Scale > 0.01f ? st.Scale : 1f;
                 Vector3 mouse = Input.mousePosition;
                 Vector2 point = new Vector2(mouse.x / scale, (Screen.height - mouse.y) / scale);
-                PointerOverWindow = new Rect(st.X, st.Y, st.W, st.H).Contains(point);
+                PointerOverWindow = new Rect(st.X, st.Y, st.W, st.H).Contains(point)
+                    || (RenameUi.IsOpen && RenameUi.GetWindowRect(st, scale).Contains(point));
             }
             catch
             {
@@ -148,27 +163,55 @@ namespace QuickRemoteStorageBox.UI
                 st.X = Mathf.Clamp(st.X, 0f, Mathf.Max(0f, screenWidth - st.W));
                 st.Y = Mathf.Clamp(st.Y, 0f, Mathf.Max(0f, screenHeight - st.H));
 
-                if (Event.current != null
-                    && Event.current.type == EventType.KeyDown
-                    && Event.current.keyCode == KeyCode.Escape)
+                RenameUi.PreDrawInput(st, scale);
+
+                if (Event.current != null && Event.current.type == EventType.KeyDown)
                 {
-                    EscapeGuard.Suppress();
-                    if (_settingsOpen)
+                    KeyCode key = Event.current.keyCode;
+                    bool escape = key == KeyCode.Escape;
+                    bool enter = key == KeyCode.Return || key == KeyCode.KeypadEnter;
+                    if (escape && RenameUi.IsOpen)
                     {
-                        _settingsOpen = false;
-                        _swallowClicksUntil = Time.realtimeSinceStartup + 0.25f;
+                        EscapeGuard.Suppress();
+                        if (!IsImeComposing())
+                        {
+                            RenameUi.CommitAndClose();
+                            Event.current.Use();
+                        }
                     }
-                    else if (_contextMenuOpen)
+                    else if (enter && RenameUi.IsOpen)
                     {
-                        _contextMenuOpen = false;
-                        _contextMenuKey = null;
-                        _swallowClicksUntil = Time.realtimeSinceStartup + 0.25f;
+                        if (!IsImeComposing())
+                        {
+                            RenameUi.CommitAndClose();
+                            Event.current.Use();
+                        }
                     }
-                    else
+                    else if (escape)
                     {
-                        _closeRequested = true;
+                        EscapeGuard.Suppress();
+                        if (_settingsOpen)
+                        {
+                            _settingsOpen = false;
+                            _swallowClicksUntil = Time.realtimeSinceStartup + 0.25f;
+                        }
+                        else if (_contextMenuOpen)
+                        {
+                            _contextMenuOpen = false;
+                            _contextMenuKey = null;
+                            _swallowClicksUntil = Time.realtimeSinceStartup + 0.25f;
+                        }
+                        else
+                        {
+                            _closeRequested = true;
+                        }
+                        Event.current.Use();
                     }
-                    Event.current.Use();
+                }
+
+                if (RenameUi.IsOpen)
+                {
+                    RenameUi.Draw(st, scale);
                 }
 
                 GUI.BeginGroup(new Rect(st.X, st.Y, st.W, st.H));
@@ -184,7 +227,10 @@ namespace QuickRemoteStorageBox.UI
                 if (_closeRequested)
                 {
                     _closeRequested = false;
+                    RenameUi.CommitAndClose();
                     _settingsOpen = false;
+                    _contextMenuOpen = false;
+                    _contextMenuKey = null;
                     st.Close();
                 }
 
@@ -253,6 +299,10 @@ namespace QuickRemoteStorageBox.UI
             {
                 return;
             }
+            if (RenameUi.IsOpen && RenameUi.ContainsScreenPoint(st, ScreenMouse(scale), scale))
+            {
+                return;
+            }
             if (current.type == EventType.MouseDown && current.button == 0
                 && Time.realtimeSinceStartup < _swallowClicksUntil)
             {
@@ -267,16 +317,20 @@ namespace QuickRemoteStorageBox.UI
                     if (current.button == 0)
                     {
                         Rect menu = ContextMenuRect(st);
-                        Rect row = ContextMenuRow(menu);
-                        if (row.Contains(current.mousePosition))
+                        int count = ContextMenuItemCount(st);
+                        for (int i = 0; i < count; i++)
                         {
-                            string key = _contextMenuKey;
-                            _contextMenuOpen = false;
-                            _contextMenuKey = null;
-                            _swallowClicksUntil = Time.realtimeSinceStartup + 0.25f;
-                            current.Use();
-                            st.RemoveVisited(key);
-                            return;
+                            Rect row = ContextMenuRow(menu, i);
+                            if (row.Contains(current.mousePosition))
+                            {
+                                string key = _contextMenuKey;
+                                _contextMenuOpen = false;
+                                _contextMenuKey = null;
+                                _swallowClicksUntil = Time.realtimeSinceStartup + 0.25f;
+                                current.Use();
+                                InvokeContextMenuItem(st, key, i);
+                                return;
+                            }
                         }
                     }
                     _contextMenuOpen = false;
@@ -381,6 +435,18 @@ namespace QuickRemoteStorageBox.UI
             }
         }
 
+        private static bool IsImeComposing()
+        {
+            try
+            {
+                return !string.IsNullOrEmpty(Input.compositionString);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         private static Vector2 ScreenMouse(float scale)
         {
             Vector3 mouse = Input.mousePosition;
@@ -452,35 +518,70 @@ namespace QuickRemoteStorageBox.UI
                 selected ? UiKit.OptionTextOn : UiKit.OptionText);
         }
 
+        private static int ContextMenuItemCount(AppState st)
+        {
+            return st.Tab == AppState.TabVisited ? 2 : 1;
+        }
+
         private static Rect ContextMenuRect(AppState st)
         {
-            const float width = 178f;
-            const float height = 42f;
+            const float width = 190f;
+            const float rowHeight = 28f;
+            const float gap = 4f;
+            int count = ContextMenuItemCount(st);
+            float height = 12f + (float)count * rowHeight + (float)(count - 1) * gap;
             float x = Mathf.Clamp(_contextMenuPosition.x + 2f, 0f, Mathf.Max(0f, st.W - width - 4f));
             float y = Mathf.Clamp(_contextMenuPosition.y + 2f, 0f, Mathf.Max(0f, st.H - height - 4f));
             return new Rect(x, y, width, height);
         }
 
-        private static Rect ContextMenuRow(Rect menu)
+        private static Rect ContextMenuRow(Rect menu, int index)
         {
-            return new Rect(menu.x + 6f, menu.y + 6f, menu.width - 12f, menu.height - 12f);
+            const float rowHeight = 28f;
+            const float gap = 4f;
+            return new Rect(menu.x + 6f, menu.y + 6f + (float)index * (rowHeight + gap),
+                menu.width - 12f, rowHeight);
+        }
+
+        private static string ContextMenuLabel(int index)
+        {
+            if (index == 0)
+            {
+                return Locale.T("重命名", "Rename");
+            }
+            return Locale.T("移出访问记录", "Remove from visited");
+        }
+
+        private static void InvokeContextMenuItem(AppState st, string key, int index)
+        {
+            if (string.IsNullOrEmpty(key))
+            {
+                return;
+            }
+            if (index == 0)
+            {
+                RenameUi.Begin(key);
+                return;
+            }
+            if (index == 1 && st.Tab == AppState.TabVisited)
+            {
+                st.RemoveVisited(key);
+            }
         }
 
         private static void DrawContextMenu(AppState st)
         {
-            if (st.Tab != AppState.TabVisited)
-            {
-                _contextMenuOpen = false;
-                _contextMenuKey = null;
-                return;
-            }
             Rect menu = ContextMenuRect(st);
             GUI.Box(menu, GUIContent.none, UiKit.Box);
-            Rect row = ContextMenuRow(menu);
-            bool hovered = Event.current != null && row.Contains(Event.current.mousePosition);
-            GUI.Box(row, GUIContent.none, hovered ? UiKit.RowSel : UiKit.Chip);
-            GUI.Label(new Rect(row.x + 12f, row.y, row.width - 20f, row.height),
-                Locale.T("移出访问记录", "Remove from visited"), UiKit.OptionTextOn);
+            int count = ContextMenuItemCount(st);
+            for (int i = 0; i < count; i++)
+            {
+                Rect row = ContextMenuRow(menu, i);
+                bool hovered = Event.current != null && row.Contains(Event.current.mousePosition);
+                GUI.Box(row, GUIContent.none, hovered ? UiKit.RowSel : UiKit.Chip);
+                GUI.Label(new Rect(row.x + 12f, row.y, row.width - 20f, row.height),
+                    ContextMenuLabel(i), UiKit.OptionTextOn);
+            }
         }
 
         private static void DrawSettingsGlyph(Rect rect, bool active)
@@ -598,6 +699,7 @@ namespace QuickRemoteStorageBox.UI
         {
             if (st.IsDropTab)
             {
+                _lastStorageHoverKey = null;
                 DrawDropGrid(st, view);
                 return;
             }
@@ -611,12 +713,14 @@ namespace QuickRemoteStorageBox.UI
             {
                 if (tab < 0 || tab >= st.Categories.Length)
                 {
+                    _lastStorageHoverKey = null;
                     return;
                 }
                 list = st.Categories[tab];
             }
             if (list.Count == 0)
             {
+                _lastStorageHoverKey = null;
                 GUI.Label(view,
                     tab == AppState.TabVisited ? VisitedHint(st) : EmptyHint(st, false),
                     UiKit.Hint);
@@ -632,6 +736,7 @@ namespace QuickRemoteStorageBox.UI
             st.BoxScroll.y = Mathf.Clamp(st.BoxScroll.y, 0f, maxScroll);
             Rect contentRect = new Rect(0f, 0f, metrics.ContentWidth, contentHeight);
             st.BoxScroll = GUI.BeginScrollView(view, st.BoxScroll, contentRect, false, rowCount > visibleRows);
+            StorageInfo hoveredBox = null;
             try
             {
                 int firstRow = Mathf.Clamp(
@@ -654,13 +759,29 @@ namespace QuickRemoteStorageBox.UI
                         {
                             break;
                         }
-                        DrawCell(st, new Rect(col * pitch, row * pitch, cell, cell), list[index], cell);
+                        Rect rect = new Rect(col * pitch, row * pitch, cell, cell);
+                        StorageInfo box = list[index];
+                        DrawCell(st, rect, box, cell);
+                        if (box != null && Event.current != null && rect.Contains(Event.current.mousePosition))
+                        {
+                            hoveredBox = box;
+                        }
                     }
                 }
             }
             finally
             {
                 GUI.EndScrollView();
+            }
+            bool blocked = _settingsOpen || _contextMenuOpen || RenameUi.IsOpen;
+            if (hoveredBox != null && !blocked && !_closeRequested
+                && view.Contains(PanelMouse(st)))
+            {
+                HandleStorageHover(st, hoveredBox);
+            }
+            else
+            {
+                _lastStorageHoverKey = null;
             }
         }
 
@@ -673,14 +794,11 @@ namespace QuickRemoteStorageBox.UI
                 && rect.Contains(Event.current.mousePosition);
             if (rightClicked)
             {
-                if (st.Tab == AppState.TabVisited)
-                {
-                    _contextMenuOpen = true;
-                    _contextMenuKey = box.Key;
-                    _contextMenuPosition = PanelMouse(st);
-                    _settingsOpen = false;
-                    _swallowClicksUntil = 0f;
-                }
+                _contextMenuOpen = true;
+                _contextMenuKey = box.Key;
+                _contextMenuPosition = PanelMouse(st);
+                _settingsOpen = false;
+                _swallowClicksUntil = 0f;
                 Event.current.Use();
             }
             else if (GUI.Button(rect, GUIContent.none, UiKit.Slot))
@@ -700,6 +818,88 @@ namespace QuickRemoteStorageBox.UI
                     new Color(UiKit.Accent.r, UiKit.Accent.g, UiKit.Accent.b, 0.85f),
                     Mathf.Max(5f, cell * 0.15f), Mathf.Max(1.5f, cell * 0.033f));
             }
+        }
+
+        private static void HandleStorageHover(AppState st, StorageInfo box)
+        {
+            if (box == null || box.Storage == null)
+            {
+                _lastStorageHoverKey = null;
+                return;
+            }
+            List<int> currentIds;
+            try
+            {
+                currentIds = StorageContent.ReadItemIds(box.Storage);
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("读取储物箱当前内容失败：" + ex.Message);
+                _lastStorageHoverKey = null;
+                return;
+            }
+            if (!string.Equals(_lastStorageHoverKey, box.Key, StringComparison.Ordinal))
+            {
+                _lastStorageHoverKey = box.Key;
+                try
+                {
+                    SaveDatabase.OnHoverContent(box.Key, currentIds);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn("记录悬停储物箱内容失败：" + ex.Message);
+                }
+            }
+            string name = SaveDatabase.GetCustomName(box.Key);
+            string material = "";
+            if (currentIds.Count > 0)
+            {
+                material = StorageContent.BuildMaterialLine(currentIds, false);
+            }
+            else if (SaveDatabase.TryGetLastNonEmptyItemIds(box.Key, out List<int> history))
+            {
+                material = StorageContent.BuildMaterialLine(history, true);
+            }
+            string text = "";
+            if (!string.IsNullOrEmpty(name))
+            {
+                text = name;
+            }
+            if (!string.IsNullOrEmpty(material))
+            {
+                if (text.Length > 0)
+                {
+                    text += "\n";
+                }
+                text += material;
+            }
+            if (text.Length == 0)
+            {
+                return;
+            }
+            DrawStorageTooltip(st, text);
+        }
+
+        private static void DrawStorageTooltip(AppState st, string text)
+        {
+            GUIContent content = new GUIContent(text);
+            float width = Mathf.Min(480f, st.W - 24f);
+            width = Mathf.Max(120f, width);
+            float height = UiKit.Tooltip.CalcHeight(content, width);
+            Vector2 mouse = PanelMouse(st);
+            float x = mouse.x + 16f;
+            float y = mouse.y + 12f;
+            if (x + width > st.W - 6f)
+            {
+                x = st.W - 6f - width;
+            }
+            if (y + height > st.H - 6f)
+            {
+                y = mouse.y - height - 8f;
+            }
+            x = Mathf.Max(4f, x);
+            y = Mathf.Max(4f, y);
+            GUI.Box(new Rect(x, y, width, height), content, UiKit.Tooltip);
         }
 
         private static void DrawDropGrid(AppState st, Rect view)
@@ -847,7 +1047,8 @@ namespace QuickRemoteStorageBox.UI
                 st.Selected = box;
                 try
                 {
-                    if (SaveDatabase.MarkOpened(box.Key))
+                    List<int> currentIds = StorageContent.ReadItemIds(box.Storage);
+                    if (SaveDatabase.OnStorageOpened(box.Key, currentIds))
                     {
                         Log.Info("记录首次访问：" + box.Key);
                     }

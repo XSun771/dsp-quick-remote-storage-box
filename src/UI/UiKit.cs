@@ -39,6 +39,7 @@ namespace QuickRemoteStorageBox.UI
         public static GUIStyle OptionTextOn;
         public static GUIStyle RowSel;
         public static GUIStyle Chip;
+        public static GUIStyle TextField;
 
         public static Texture2D WhiteTex { get; private set; }
 
@@ -60,6 +61,8 @@ namespace QuickRemoteStorageBox.UI
         private static Texture2D _barTex;
         private static Texture2D _thumbTex;
         private static Texture2D _thumbHoverTex;
+        private static Texture2D _fieldTex;
+        private static Texture2D _fieldFocusTex;
 
         private static bool _built;
         private static bool _builtZh;
@@ -146,6 +149,13 @@ namespace QuickRemoteStorageBox.UI
                 _thumbHoverTex = Chamfer(16, 4,
                     new Color(0.25f, 0.56f, 0.62f, 1f),
                     new Color(0.17f, 0.4f, 0.45f, 1f), Accent, 1.2f);
+                _fieldTex = Chamfer(48, 8,
+                    new Color(0.025f, 0.05f, 0.068f, 1f),
+                    new Color(0.02f, 0.04f, 0.055f, 1f),
+                    new Color(0.1f, 0.22f, 0.26f, 1f), 1f);
+                _fieldFocusTex = Chamfer(48, 8,
+                    new Color(0.03f, 0.062f, 0.082f, 1f),
+                    new Color(0.022f, 0.046f, 0.062f, 1f), Accent, 1.4f);
             }
             WhiteTex = Solid(Color.white);
         }
@@ -230,6 +240,24 @@ namespace QuickRemoteStorageBox.UI
             Chip.active.background = _buttonActiveTex;
             Chip.border = new RectOffset(8, 8, 8, 8);
             Chip.padding = new RectOffset(0, 0, 0, 0);
+
+            TextField = new GUIStyle(GUI.skin.textField);
+            TextField.font = Fonts.UiFont;
+            TextField.fontSize = 12;
+            TextField.alignment = TextAnchor.MiddleLeft;
+            TextField.clipping = TextClipping.Clip;
+            TextField.wordWrap = false;
+            TextField.normal.background = _fieldTex;
+            TextField.hover.background = _fieldTex;
+            TextField.active.background = _fieldFocusTex;
+            TextField.focused.background = _fieldFocusTex;
+            TextField.normal.textColor = TextColor;
+            TextField.hover.textColor = TextColor;
+            TextField.active.textColor = Color.white;
+            TextField.focused.textColor = Color.white;
+            TextField.border = new RectOffset(10, 10, 10, 10);
+            TextField.padding = new RectOffset(8, 8, 3, 3);
+            TextField.margin = new RectOffset(0, 0, 0, 0);
         }
 
         private static void ApplyScrollbarSkin()

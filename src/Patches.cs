@@ -14,6 +14,12 @@ namespace QuickRemoteStorageBox
                     VFInput.escape = false;
                     VFInput.delayedEscape = false;
                 }
+                if (UI.RenameUi.Focused)
+                {
+                    VFInput.inputing = true;
+                    VFInput.escape = false;
+                    VFInput.delayedEscape = false;
+                }
                 AppState state = AppState.Instance;
                 if (state.Open && state.Visible)
                 {
@@ -29,6 +35,23 @@ namespace QuickRemoteStorageBox
                 {
                     VFInput.escape = false;
                     VFInput.delayedEscape = false;
+                }
+            }
+            catch
+            {
+            }
+        }
+    }
+
+    internal static class VfInputOnUpdatePatch
+    {
+        private static void Prefix()
+        {
+            try
+            {
+                if (UI.RenameUi.Focused)
+                {
+                    VFInput.inputing = true;
                 }
             }
             catch
@@ -57,12 +80,12 @@ namespace QuickRemoteStorageBox
     {
         private static void Postfix()
         {
-            NativeStorage.ClearSession();
+            NativeStorage.HandleWindowClosed();
         }
 
         private static Exception Finalizer(Exception __exception)
         {
-            NativeStorage.ClearSession();
+            NativeStorage.HandleWindowClosed();
             return __exception;
         }
     }

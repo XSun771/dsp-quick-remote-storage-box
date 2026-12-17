@@ -11,17 +11,18 @@ namespace QuickRemoteStorageBox.Game
         }
 
         /// <summary>
-        /// Collects every currently valid storage key for database missing-record
-        /// cleanup. Returns false when any factory or storage read fails, so an
-        /// incomplete scan can never be used to delete records.
+        /// Collects every currently valid storage key and its current item-id list
+        /// for database content updates and missing-record cleanup. Returns false
+        /// when any factory or storage read fails, so an incomplete scan can never
+        /// be used to delete records.
         /// </summary>
-        public static bool TryCollectAllKeys(HashSet<string> keys)
+        public static bool TryCollectAllContents(Dictionary<string, List<int>> contents)
         {
-            if (keys == null)
+            if (contents == null)
             {
                 return false;
             }
-            keys.Clear();
+            contents.Clear();
             GameData data = GameMain.data;
             if (data == null || data.factories == null)
             {
@@ -86,7 +87,20 @@ namespace QuickRemoteStorageBox.Game
                     {
                         continue;
                     }
-                    keys.Add(planet.id + ":" + storageIndex);
+                    if (storage.grids == null)
+                    {
+                        return false;
+                    }
+                    List<int> ids;
+                    try
+                    {
+                        ids = StorageContent.ReadItemIds(storage);
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+                    contents[planet.id + ":" + storageIndex] = ids;
                 }
             }
             return true;

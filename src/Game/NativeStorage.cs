@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
+using QuickRemoteStorageBox.Data;
 using UnityEngine;
 
 namespace QuickRemoteStorageBox.Game
@@ -15,6 +17,7 @@ namespace QuickRemoteStorageBox.Game
         public static bool SessionActive { get; private set; }
         public static int SessionStorageId { get; private set; }
         public static PlanetFactory SessionFactory { get; private set; }
+        public static string SessionKey { get; private set; } = "";
         public static bool Opening { get; private set; }
         public static string LastFailure { get; private set; } = "";
 
@@ -80,6 +83,53 @@ namespace QuickRemoteStorageBox.Game
             SessionActive = false;
             SessionStorageId = 0;
             SessionFactory = null;
+            SessionKey = "";
+        }
+
+        public static void HandleWindowClosed()
+        {
+            if (!SessionActive)
+            {
+                ClearSession();
+                return;
+            }
+            string key = SessionKey;
+            List<int> ids = null;
+            bool valid = false;
+            bool canUpdate = false;
+            try
+            {
+                canUpdate = GameMain.data != null && GameMain.mainPlayer != null && GameMain.isRunning;
+            }
+            catch
+            {
+            }
+            try
+            {
+                if (canUpdate && SessionBindingValid())
+                {
+                    StorageComponent storage = SessionFactory.factoryStorage.storagePool[SessionStorageId];
+                    ids = StorageContent.ReadItemIds(storage);
+                    valid = true;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("原生储物箱关闭时读取内容失败: " + ex.Message);
+            }
+            ClearSession();
+            if (!valid || string.IsNullOrEmpty(key))
+            {
+                return;
+            }
+            try
+            {
+                SaveDatabase.OnNativeStorageClosed(key, ids);
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("记录原生储物箱关闭内容失败: " + ex.Message);
+            }
         }
 
         public static bool SessionBindingValid()
@@ -144,7 +194,7 @@ namespace QuickRemoteStorageBox.Game
             UIStorageWindow window = FindWindow();
             if (window == null || !((ManualBehaviour)window).active)
             {
-                ClearSession();
+                HandleWindowClosed();
                 return;
             }
             if (window.storageId != SessionStorageId
@@ -153,7 +203,7 @@ namespace QuickRemoteStorageBox.Game
             {
                 if (!Rebind(window))
                 {
-                    ClearSession();
+                    HandleWindowClosed();
                 }
             }
         }
@@ -322,6 +372,7 @@ namespace QuickRemoteStorageBox.Game
                 SessionActive = true;
                 SessionStorageId = box.StorageId;
                 SessionFactory = factory;
+                SessionKey = box.PlanetId + ":" + box.StorageId;
                 Log.Info("NativeStorage: 已打开远程储物箱 #" + box.EntityId
                     + " (storageId=" + box.StorageId + ", planet=" + box.PlanetId + ")");
                 return true;
