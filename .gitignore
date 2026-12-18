@@ -1,6 +1,11 @@
 bin/
 obj/
-dist/
+
+# Release listings, package metadata and promotional assets belong outside this repository.
+/dist/
+/promo/
+/thunderstore/
+
 .vs/
 .idea/
 *.user
