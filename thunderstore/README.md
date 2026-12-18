@@ -14,6 +14,12 @@ These three additions target pain points I hit while playing:
 - **Custom names.** After remote-access boxes accumulated, finding the boxes I used as material warehouses became a chore. Names also make it obvious which boxes I set aside for later item pickup.
 - **Locate.** When a box I relied on for item pickup went missing, finding where it was took a long time while troubleshooting. Locate sets the game's native destination marker on the same planet, or tells me which star system and planet to travel to.
 
+### Bonus: early-game titanium
+
+In the early game, set up receiving storage boxes on your home planet, fly to the titanium planet, and open those home-planet boxes through this mod to deposit the titanium you mine. You can keep mining while the ore goes back into your home-planet storage, saving repeated flights and inventory shuffling.
+
+*This is remote storage access, not automatic mining or transport. The mod scans loaded planets, so the home-planet factory must be loaded.*
+
 ## Screenshots
 
 ![Visited tab and storage context menu](https://raw.githubusercontent.com/XSun771/dsp-quick-remote-storage-box/main/docs/screenshots/visited-menu.png)
@@ -149,6 +155,8 @@ It is not written by automatic UI refreshes, sustained hovering of one cell, or 
 - **Visited / 远程访问过的**：固定第一页签、默认选中，只显示本 mod 打开过的设备，**严格按首次被点开的时间排序**；空箱仍显示；可移出访问记录。我用作缓冲的箱子会在“有 1 个物品”和“空”之间来回切换，在分类列表里反复出现/消失，后面的箱子随之移位、容易点错；Visited 让打开过的缓冲箱固定在首次打开顺序中的位置。
 - **自定义名称**：右键重命名，30 个文本元素上限，明确的保存/取消按钮；点击输入框外只失焦，取消才丢弃。远程箱子多起来后，找用作“物料仓库”的箱子很麻烦；起名也能一眼分辨哪些箱子是之后要用来取物的。
 - **定位**：同星球使用游戏原生目的地标记并关闭面板；异星球/太空只显示包含星系名和星球显示名的文字提示；不自动打开行星视图，不持续追踪。用来取物的箱子找不到时，定位能直接确认它在哪里，减少排查耗时。
+
+**早期运钛**：先在母星摆好接收钛矿的储物箱，飞到异星后直接远程打开母星的箱子，把采到的钛矿存回去；人可以留在异星继续采，钛矿则不断回到母星仓库，省下为了卸货反复飞回母星的时间。这是远程存取，不是自动采集或自动运输；本 mod 只扫描已加载的星球。
 
 此外，悬浮提示与物料历史会显示设备名称、当前物料名称和空箱的 `（之前）` 列表；数据保存在每存档独立 JSON 中，只在面板打开/关闭、进入新设备格、打开设备和原生窗口关闭时更新，不后台扫描、不在退出时写盘。
 

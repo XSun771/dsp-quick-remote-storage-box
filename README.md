@@ -26,6 +26,12 @@ Quick Remote Storage Box 是一个独立 BepInEx 插件。它受到 [RemoteStora
 
 *自定义名称界面；有明确的取消和保存按钮。*
 
+## 额外用法：早期运钛，少当几趟“托钛天王”
+
+游戏初期到异星采钛时，不必每趟都为了卸货飞回母星：先在母星摆好接收钛矿的储物箱，飞到异星后，通过本 mod 远程打开母星的储物箱，把采到的钛矿存进去。人可以留在异星继续采，钛矿则不断回到母星仓库，省下往返飞行和反复腾背包的时间。
+
+*这是远程存取带来的便利，不是自动采集或自动运输；它节省的是反复飞行和整理物品的时间。本 mod 只扫描已加载的星球，母星工厂需处于已加载状态。*
+
 ## 功能
 
 ### 远程储物箱与掉落物
@@ -232,6 +238,12 @@ These three additions target pain points I hit while playing:
 - **Visited, strictly ordered by first-open time.** A box I used as a buffer alternated between containing one item and being empty. In the category tabs it kept appearing and disappearing, shifting the boxes after it and making misclicks easy. The Visited list is strictly ordered by first-open time and is not reordered when contents change, so an opened buffer box stays in its position.
 - **Custom names.** After remote-access boxes accumulated, finding the boxes I used as material warehouses became a chore. Names also make it obvious which boxes I set aside for later item pickup.
 - **Locate.** When a box I relied on for item pickup went missing, finding where it was took a long time while troubleshooting. Locate sets the game's native destination marker on the same planet, or tells me which star system and planet to travel to.
+
+### Early-game titanium bonus
+
+In the early game, set up receiving storage boxes on your home planet, fly to the titanium planet, and open those home-planet boxes through this mod to deposit the titanium you mine. You can keep mining on the titanium planet while the ore goes back into your home-planet storage, saving repeated flights and inventory shuffling.
+
+*This is remote storage access, not automatic mining or transport; it saves repeated flights and item handling. The mod scans loaded planets, so the home-planet factory must be loaded.*
 
 ### Features
 

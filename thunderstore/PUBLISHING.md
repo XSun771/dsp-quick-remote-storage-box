@@ -45,13 +45,13 @@
 | `name` | `Quick_Remote_Storage_Box` |
 | `version_number` | `1.0.1` |
 | `website_url` | `https://github.com/XSun771/dsp-quick-remote-storage-box` |
-| `description` | `Remote storage browser inspired by RemoteStorage 1.7.0 UI: open boxes anywhere, visited list strictly sorted by first-open time, custom names, locate, history, drops. / 远程储物箱，灵感来自 RemoteStorage 1.7.0；任意星球开箱，访问列表严格按首次打开时间排序，可起名、定位，含物料历史与掉落物汇总。` |
+| `description` | `RemoteStorage 1.7.0-inspired UI: open boxes anywhere, visited list strictly by first-open time, names, locate, history, drops; early-game titanium hauls easier. / 远程储物箱，灵感来自 RemoteStorage 1.7.0；任意星球开箱，访问列表严格按首次打开时间排序，可起名、定位，含物料历史与掉落，方便早期运钛。` |
 | `dependencies` | `["xiaoye97-BepInEx-5.4.17"]` |
 
 说明：
 
 - Thunderstore 包名只允许字母、数字和下划线；下划线在多数界面中会显示为空格。因此 `Quick_Remote_Storage_Box` 会显示为 **Quick Remote Storage Box**。
-- `description` 共 242 个字符，低于 250 字符上限；1.0.1 已加入中文。
+- `description` 共 240 个字符，低于 250 字符上限；1.0.1 已加入中文与早期运钛卖点。
 - 依赖是 DSP 社区当前的标准 BepInEx 包 `xiaoye97-BepInEx-5.4.17`；它的下载和依赖安装由 Thunderstore 自动处理。旧 [RemoteStorage 1.7.0] 的 Thunderstore 包也声明了同一依赖。
 - README 与 `ACKNOWLEDGEMENTS.md` 只鸣谢 [RemoteStorage 1.7.0] 提供的灵感和 UI，并链接其发布页；本项目不对原项目的许可证作陈述。
 - 若你决定换 Team，包 URL 和依赖字符串会相应变化；包名本身不需要改。预期包页（Team = XSun771）：
@@ -71,9 +71,9 @@
 | Categories | **Storage**、**Quality of Life**；如果上传页提供 **AI Generated**，一并选择 |
 | Contains NSFW content | **No** |
 
-1.0.1 的 manifest description（242 字符）为：
+1.0.1 的 manifest description（240 字符）为：
 
-`Remote storage browser inspired by RemoteStorage 1.7.0 UI: open boxes anywhere, visited list strictly sorted by first-open time, custom names, locate, history, drops. / 远程储物箱，灵感来自 RemoteStorage 1.7.0；任意星球开箱，访问列表严格按首次打开时间排序，可起名、定位，含物料历史与掉落物汇总。`
+`RemoteStorage 1.7.0-inspired UI: open boxes anywhere, visited list strictly by first-open time, names, locate, history, drops; early-game titanium hauls easier. / 远程储物箱，灵感来自 RemoteStorage 1.7.0；任意星球开箱，访问列表严格按首次打开时间排序，可起名、定位，含物料历史与掉落，方便早期运钛。`
 
 ### 分类建议
 
