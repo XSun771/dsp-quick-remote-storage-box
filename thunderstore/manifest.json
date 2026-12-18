@@ -1,8 +1,8 @@
 {
   "name": "Quick_Remote_Storage_Box",
-  "version_number": "1.0.0",
+  "version_number": "1.0.1",
   "website_url": "https://github.com/XSun771/dsp-quick-remote-storage-box",
-  "description": "Remote storage browser inspired by the UI of RemoteStorage 1.7.0: open boxes anywhere, keep a visited list strictly ordered by first-open time, name boxes, locate them, view material history, and collect drops.",
+  "description": "Remote storage browser inspired by RemoteStorage 1.7.0 UI: open boxes anywhere, visited list strictly sorted by first-open time, custom names, locate, history, drops. / 远程储物箱，灵感来自 RemoteStorage 1.7.0；任意星球开箱，访问列表严格按首次打开时间排序，可起名、定位，含物料历史与掉落物汇总。",
   "dependencies": [
     "xiaoye97-BepInEx-5.4.17"
   ]

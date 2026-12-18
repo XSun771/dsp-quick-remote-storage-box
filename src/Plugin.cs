@@ -12,7 +12,7 @@ namespace QuickRemoteStorageBox
     {
         public const string Guid = "top.valiantxavier.quick-remote-storage-box";
         public const string DisplayName = "Quick Remote Storage Box";
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.1";
 
         private Harmony _harmony;
 

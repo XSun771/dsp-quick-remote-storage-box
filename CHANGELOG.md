@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.1 — 2026-12-18
+
+文档与元数据更新；核心玩法与 1.0.0 相同。
+
+- Manifest 简短描述改为中英双语（加入中文）。
+- README 的“为什么加入这三个功能”章节加入两张截图，并继续强调 Visited 严格按首次打开时间排序、自定义名称、定位及对应的实际游戏痛点。
+- 删除所有针对 [RemoteStorage 1.7.0] 的许可证陈述，改为鸣谢其提供的灵感和 UI，并将可点击的原 mod 提及链接到其发布页。
+- `THIRD-PARTY-NOTICES.md` 更名为 `ACKNOWLEDGEMENTS.md`；旧路径保留跳转。
+- GitHub README 与发布文档同步更新。
+
+### English
+
+Documentation and metadata update; gameplay is unchanged from 1.0.0.
+
+- The manifest description is now bilingual (English + Chinese).
+- The README's "Why these three additions" section now includes two screenshots and continues to highlight the strictly first-open-ordered Visited list, custom names, and Locate with the real pain points they solve.
+- All license statements about [RemoteStorage 1.7.0] were removed; the docs now thank privat_mod for the inspiration and UI and link clickable [RemoteStorage] references to its Thunderstore page.
+- Renamed `THIRD-PARTY-NOTICES.md` to `ACKNOWLEDGEMENTS.md`; the old path remains as a redirect.
+- Synced the documentation across the repository and release packages.
+
 ## 1.0.0 — 2026-12-17
 
 首个独立版本。受到 [RemoteStorage 1.7.0](https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/)（作者 privat_mod）的启发，本项目在制作过程中对它的 UI 和实现有大量参考。在其功能范围上增加远程访问记录、自定义名称、物料历史提示和定位。

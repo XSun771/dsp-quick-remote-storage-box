@@ -4,7 +4,7 @@
 
 Quick Remote Storage Box 是一个独立 BepInEx 插件。它受到 [RemoteStorage 1.7.0](https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/) 的启发，制作过程中对其 UI、交互和实现有大量参考。感谢 privat_mod 提供的灵感和 UI。插件不加载 `RemoteStorage.dll`，也不依赖原 [RemoteStorage] 的文件。
 
-- 版本：`1.0.0`
+- 版本：`1.0.1`
 - 插件 GUID：`top.valiantxavier.quick-remote-storage-box`
 - 测试环境：Dyson Sphere Program `0.10.35.29659`，BepInEx `5.4.23.3`
 - 仓库：<https://github.com/XSun771/dsp-quick-remote-storage-box>
@@ -17,6 +17,14 @@ Quick Remote Storage Box 是一个独立 BepInEx 插件。它受到 [RemoteStora
 - **Visited / 远程访问过的**：当我用一个箱子做缓冲时，它会在“有 1 个物品”和“空”之间来回切换，在 mod 的分类页签里反复出现/消失，使后面的箱子移位，很容易点错。Visited 严格按首次被点开的时间升序排列，不受内容变化影响；缓冲箱被打开过后会稳定留在原来的位置。
 - **自定义名称**：需要远程访问的箱子多起来后，找我用作“物料仓库”的箱子很麻烦；起名后，也能一眼分辨它是物料仓库，还是我之后要用来取物的箱子。
 - **定位**：我设定用来取物的箱子找不到时，排查问题最费时的是找到它在哪里。定位会在同星球标出游戏原生目的地标记；在其他星球或太空时，会告诉我要前往的星系和星球。
+
+![Visited 页签和右键菜单](docs/screenshots/visited-menu.png)
+
+*Visited 页签；右键菜单提供重命名、定位和移出访问记录。*
+
+![自定义名称界面](docs/screenshots/custom-name.png)
+
+*自定义名称界面；有明确的取消和保存按钮。*
 
 ## 功能
 
