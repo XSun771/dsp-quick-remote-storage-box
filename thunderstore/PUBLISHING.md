@@ -1,6 +1,8 @@
-# Thunderstore 发布说明 / Upload guide
+# Thunderstore 发布与更新说明 / Upload & update guide
 
-本文件是给 **Quick Remote Storage Box** 的 Thunderstore 首次发布准备的填写说明，不会打进上传 zip。
+本文件记录 **Quick Remote Storage Box** 的 Thunderstore 首次发布和后续更新，不会打进上传 zip。
+
+> **2026-12-18 线上状态**：包已发布为 `XSun771/Quick_Remote_Storage_Box` **v1.0.0**。线上 README 仍是本次修订前的版本，需要按第 1.1 节在网页上编辑；manifest 简短描述和 zip 内文件/文档必须通过高于 1.0.0 的新版本才能更新。线上分类目前只看到 `Storage`。
 
 参考规则（2026-12-17 查阅）：
 
@@ -11,13 +13,28 @@
 - [Dyson Sphere Program community](https://thunderstore.io/c/dyson-sphere-program/)
 - [BepInEx by xiaoye97](https://thunderstore.io/c/dyson-sphere-program/p/xiaoye97/BepInEx/)
 
-## 1. 发布前必须准备
+## 1. 首次发布准备（已完成）
 
 1. 登录 Thunderstore 并创建一个 Team。Team 名会成为包身份的一部分，**创建后不能修改**。
-   - 推荐使用 `XSun771`（与 GitHub 一致）。
-   - 如果该 Team 名不可用，换成你的稳定 Team 名；README 里的 GitHub 地址不受影响。
+   - 已发布 Team：`XSun771`。
 2. 在 Thunderstore 上检查是否已有同名包 `Quick_Remote_Storage_Box`。第一次上传后包名也不能修改。
-3. 确认没有把旧 RemoteStorage 的文件/二进制放进本包。本包是独立实现，不加载也不分发旧 mod。
+3. 确认没有把旧 [RemoteStorage] 的文件/二进制放进本包。本包是独立实现，不加载也不分发旧 mod。
+
+## 1.1 已发布版本的文档、分类与内容更新
+
+**不发布新版本即可修改**：
+
+1. 登录 <https://thunderstore.io/c/dyson-sphere-program/p/XSun771/Quick_Remote_Storage_Box/> 并打开 **Manage Package**。
+2. 使用 **Edit README** 粘贴本仓库的 `thunderstore/README.md`；使用 **Edit CHANGELOG** 粘贴 `thunderstore/CHANGELOG.md`。
+3. 在包设置里检查分类；如需增加 **Quality of Life**，在 **Edit categories** 中勾选。
+4. 在包设置里确认 NSFW 为 **No**。
+
+**必须发布新版本才能修改**：
+
+- manifest 中的简短描述（包页标题下的那段说明）；
+- zip 内的 README、CHANGELOG、LICENSE、ACKNOWLEDGEMENTS、DLL 等文件。
+
+当前线上版本是 **1.0.0**。仅更新 README/CHANGELOG/分类不需要新版本；如果要让下载 zip 内的文档或简短描述也更新，需要准备一个高于 1.0.0 的版本（例如 `1.0.1`）。这需要同步修改插件版本、manifest 和 changelog 后重新构建并上传；不要在 1.0.0 上重复上传新 zip。
 
 ## 2. 包身份（manifest.json）
 
@@ -28,30 +45,35 @@
 | `name` | `Quick_Remote_Storage_Box` |
 | `version_number` | `1.0.0` |
 | `website_url` | `https://github.com/XSun771/dsp-quick-remote-storage-box` |
-| `description` | `Open storage boxes on any planet, track visited devices, view material history, name and locate devices, and collect ground drops. Independent RemoteStorage 1.7.0 reimplementation with new features.` |
+| `description` | `Remote storage browser inspired by the UI of RemoteStorage 1.7.0: open boxes anywhere, keep a visited list strictly ordered by first-open time, name boxes, locate them, view material history, and collect drops.` |
 | `dependencies` | `["xiaoye97-BepInEx-5.4.17"]` |
 
 说明：
 
 - Thunderstore 包名只允许字母、数字和下划线；下划线在多数界面中会显示为空格。因此 `Quick_Remote_Storage_Box` 会显示为 **Quick Remote Storage Box**。
-- `description` 共 198 个字符，低于 250 字符上限。
-- 依赖是 DSP 社区当前的标准 BepInEx 包 `xiaoye97-BepInEx-5.4.17`；它的下载和依赖安装由 Thunderstore 自动处理。旧 RemoteStorage 1.7.0 的 Thunderstore 包也声明了同一依赖。
+- `description` 共 210 个字符，低于 250 字符上限。
+- 依赖是 DSP 社区当前的标准 BepInEx 包 `xiaoye97-BepInEx-5.4.17`；它的下载和依赖安装由 Thunderstore 自动处理。旧 [RemoteStorage 1.7.0] 的 Thunderstore 包也声明了同一依赖。
+- README 与 `ACKNOWLEDGEMENTS.md` 只鸣谢 [RemoteStorage 1.7.0] 提供的灵感和 UI，并链接其发布页；本项目不对原项目的许可证作陈述。
 - 若你决定换 Team，包 URL 和依赖字符串会相应变化；包名本身不需要改。预期包页（Team = XSun771）：
   `https://thunderstore.io/c/dyson-sphere-program/p/XSun771/Quick_Remote_Storage_Box/`
 - 其他作者引用本包的依赖字符串会是：
   `XSun771-Quick_Remote_Storage_Box-1.0.0`
 
-## 3. 上传页逐项填写
+## 3. 新版本上传页字段
 
-打开 <https://thunderstore.io/package/create/>：
+当前线上版本是 1.0.0；以下是发布新版本（如 1.0.1）时的字段参考。打开 <https://thunderstore.io/package/create/> 或在现有包页选择上传新版本：
 
-| 上传页字段 | 建议值 |
+| 上传页字段 | 值 |
 | --- | --- |
-| Upload file | `dist\Quick_Remote_Storage_Box-1.0.0.zip`（由本仓库 Thunderstore 构建脚本生成；**不要上传 GitHub 普通发布包**） |
-| Team | `XSun771`（或你在第 1 步创建的 Team） |
-| Communities | **Dyson Sphere Program** |
+| Upload file | 升级版本后运行 `.\thunderstore\build.ps1` 生成的 `dist\Quick_Remote_Storage_Box-<newversion>.zip`；**不要上传当前 1.0.0 的 zip 或 GitHub 普通发布包** |
+| Team | `XSun771`（已发布 Team，创建后不能修改） |
+| Communities | **Dyson Sphere Program**（已发布社区） |
 | Categories | **Storage**、**Quality of Life**；如果上传页提供 **AI Generated**，一并选择 |
 | Contains NSFW content | **No** |
+
+本次修订后的 manifest description（210 字符）为：
+
+`Remote storage browser inspired by the UI of RemoteStorage 1.7.0: open boxes anywhere, keep a visited list strictly ordered by first-open time, name boxes, locate them, view material history, and collect drops.`
 
 ### 分类建议
 
@@ -69,13 +91,13 @@ Thunderstore Global Rules 要求：如果社区提供 `AI Generated` 分类，AI
 - 当前 DSP 社区公开分类列表（2026-12-17）中**没有看到** `AI Generated` 分类；上传页若出现它，请按规则选择。
 - 我在 `thunderstore/README.md` 末尾加入了 AI 协助开发说明；如你的判断或网站要求不同，可以在上传前删除或改写该说明。不要删除或改写真实的功能/限制说明。
 
-## 4. 不要与旧 RemoteStorage 同时启用
+## 4. 不要与旧 [RemoteStorage] 同时启用
 
-旧 RemoteStorage 1.7.0 也存在于 DSP 社区，且默认热键也是 F9。两者同时启用会打开两个储物箱面板，并可能互相造成界面/输入干扰。
+旧 [RemoteStorage 1.7.0] 也存在于 DSP 社区，且默认热键也是 F9。两者同时启用会打开两个储物箱面板，并可能互相造成界面/输入干扰。
 
-- 安装本包后，请禁用或卸载旧 RemoteStorage。
-- 本包不把旧 RemoteStorage 声明为依赖，也不分发它的任何文件。
-- 本包是独立重写，不是 privat_mod 的 RemoteStorage 官方更新。
+- 安装本包后，请禁用或卸载旧 [RemoteStorage]。
+- 本包不把旧 [RemoteStorage] 声明为依赖，也不分发它的任何文件。
+- 本包是独立项目，灵感来自 privat_mod 的 [RemoteStorage] 并对其 UI/实现有大量参考；不是 privat_mod 的官方更新。
 
 ## 5. 包内容与构建
 
@@ -99,7 +121,7 @@ icon.png
 README.md
 CHANGELOG.md
 LICENSE
-THIRD-PARTY-NOTICES.md
+ACKNOWLEDGEMENTS.md
 BepInEx\plugins\QuickRemoteStorageBox\QuickRemoteStorageBox.dll
 ```
 
@@ -178,3 +200,6 @@ README 使用 GitHub raw URL 引用它们，因此需要先把这些图片和 RE
 - [xiaoye97/BepInEx](https://thunderstore.io/c/dyson-sphere-program/p/xiaoye97/BepInEx/)
 - [原 RemoteStorage](https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/)
 - [上传入口](https://thunderstore.io/package/create/)
+
+[RemoteStorage]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/
+[RemoteStorage 1.7.0]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/

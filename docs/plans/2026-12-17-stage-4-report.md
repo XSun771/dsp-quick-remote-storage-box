@@ -152,7 +152,7 @@
 ## 4. 测试数据保护
 
 - 阶段 4 测试前备份：`C:\Users\77140\.dsh\cyberpunk2077\dsp\backup-20261217-2125-before-quickrs-stage4-test\`
-- 测试后已将测试期间生成的 `Save\` 移到测试产物目录，并用备份恢复原 `Save\` 与模组配置；原 RemoteStorage 插件及其配置未改动。
+- 测试后已将测试期间生成的 `Save\` 移到测试产物目录，并用备份恢复原 `Save\` 与模组配置；原 [RemoteStorage] 插件及其配置未改动。
 - 最终测试数据库已从游戏配置目录移出，游戏下次打开面板会从新的空数据库开始。
 - 测试数据库、日志、测试版 DLL 和截图保存在：
   - `C:\Users\77140\.dsh\cyberpunk2077\dsp\quickrs-stage4-artifacts\`
@@ -205,6 +205,9 @@
 2. 名称界面打开时点击页签/其他面板控件只失焦、名称界面保持打开的当前语义是否符合预期；
 3. 是否接受测试后的 `RemoveAccess` 运行时保护差异并在阶段 5/最终回归覆盖；
 4. 是否继续阶段 5（定位功能、全页签右键“定位”）；
-5. 是否继续保留原 RemoteStorage 与新测试版同时安装，直到最终阶段。
+5. 是否继续保留原 [RemoteStorage] 与新测试版同时安装，直到最终阶段。
 
-原 RemoteStorage 仍安装并启用；最终阶段会卸载/禁用后做无原 mod 回归。
+原 [RemoteStorage] 仍安装并启用；最终阶段会卸载/禁用后做无原 mod 回归。
+
+[RemoteStorage]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/
+[RemoteStorage 1.7.0]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/

@@ -1,14 +1,22 @@
 # Quick Remote Storage Box · 快捷远程储物箱
 
-**打开任意星球的储物箱，管理访问记录、设备名称和上次看到的物料。**
+**打开任意星球的储物箱；严格按首次打开时间排序访问记录，支持起名和定位，并保留上次看到的物料。**
 
-Quick Remote Storage Box 是一个独立 BepInEx 插件。它以 **RemoteStorage 1.7.0** 的行为为基线重新实现，并增加“远程访问过的”页签、自定义名称、物料历史提示和定位功能。插件不加载 `RemoteStorage.dll`，也不依赖原版 RemoteStorage 文件。
+Quick Remote Storage Box 是一个独立 BepInEx 插件。它受到 [RemoteStorage 1.7.0](https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/) 的启发，制作过程中对其 UI、交互和实现有大量参考。感谢 privat_mod 提供的灵感和 UI。插件不加载 `RemoteStorage.dll`，也不依赖原 [RemoteStorage] 的文件。
 
 - 版本：`1.0.0`
 - 插件 GUID：`top.valiantxavier.quick-remote-storage-box`
 - 测试环境：Dyson Sphere Program `0.10.35.29659`，BepInEx `5.4.23.3`
 - 仓库：<https://github.com/XSun771/dsp-quick-remote-storage-box>
-- 许可证：MIT（另见 [LICENSE](LICENSE) 和 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)）
+- 许可证：本项目代码使用 MIT（另见 [LICENSE](LICENSE) 和 [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md)）
+
+## 为什么加入这三个功能
+
+这三项新增功能来自我在实际游戏中的痛点：
+
+- **Visited / 远程访问过的**：当我用一个箱子做缓冲时，它会在“有 1 个物品”和“空”之间来回切换，在 mod 的分类页签里反复出现/消失，使后面的箱子移位，很容易点错。Visited 严格按首次被点开的时间升序排列，不受内容变化影响；缓冲箱被打开过后会稳定留在原来的位置。
+- **自定义名称**：需要远程访问的箱子多起来后，找我用作“物料仓库”的箱子很麻烦；起名后，也能一眼分辨它是物料仓库，还是我之后要用来取物的箱子。
+- **定位**：我设定用来取物的箱子找不到时，排查问题最费时的是找到它在哪里。定位会在同星球标出游戏原生目的地标记；在其他星球或太空时，会告诉我要前往的星系和星球。
 
 ## 功能
 
@@ -26,7 +34,7 @@ Quick Remote Storage Box 是一个独立 BepInEx 插件。它以 **RemoteStorage
 ### 远程访问过的 / Visited
 
 - 固定为页签栏第一位，每次打开面板默认选中。
-- 只显示通过本 mod 成功打开过的设备，按首次访问时间升序。
+- 只显示通过本 mod 成功打开过的设备，严格按首次被点开的时间升序。
 - 显示已访问的空箱；`ShowEmptyBoxes = false` 不会隐藏该页签里的空箱。
 - 右键菜单提供“移出访问记录”；移出只清除访问记录，不改变分类、名称或物料历史。
 - 页签受“显示所有星球 / 只显示当前星球”设置过滤；数据库清理不受显示过滤影响。
@@ -69,7 +77,7 @@ Quick Remote Storage Box 是一个独立 BepInEx 插件。它以 **RemoteStorage
 需要 **BepInEx 5**（例如 `xiaoye97-BepInEx`）。
 
 1. 关闭游戏。
-2. 如果已安装 **RemoteStorage**，先备份并禁用它。两者同时启用会出现两个储物箱面板和相同/相近的热键冲突。
+2. 如果已安装 **[RemoteStorage]**，先备份并禁用它。两者同时启用会出现两个储物箱面板和相同/相近的热键冲突。
 3. 将发布包解压到游戏根目录，使路径为：
 
    ```text
@@ -130,7 +138,7 @@ BepInEx\config\top.valiantxavier.quick-remote-storage-box\saves\<saveName>.json
 }
 ```
 
-- 设备键沿用原版 RemoteStorage 的仓储身份：`planetId:storageId`。
+- 设备键沿用原版 [RemoteStorage] 的仓储身份：`planetId:storageId`。
 - 因此，储物箱被拆除后新箱子复用同一 `storageId`，旧名称/访问记录/物料历史会跟随新箱子；这是已知限制。
 - `customName` 最长 30 个文本元素。
 - `firstAccessUtc` 只在通过本 mod 打开设备时设置；移出访问记录时清除。
@@ -159,7 +167,7 @@ BepInEx\config\top.valiantxavier.quick-remote-storage-box\saves\<saveName>.json
 
 - 游戏没有原生仓储改名接口；名称为本 mod 独立数据，不会改变游戏存档里的建筑名称。
 - `planetId:storageId` 在拆除/重建并复用 `storageId` 时不能区分新旧设备；已按需求接受该限制。
-- 不重新实现旧版本 RemoteStorage 中已经被移除、当前 UI 没有入口的搜索、分类/星球过滤、远程手持/背包搬运功能。
+- 不重新实现旧版本 [RemoteStorage] 中已经被移除、当前 UI 没有入口的搜索、分类/星球过滤、远程手持/背包搬运功能。
 - 沿用原版范围：只扫描 `FactoryStorage.storagePool` 中的实体仓储；物流塔/储液罐库存不在列表范围内。战场分析基站属于通用仓储设备并保留支持。
 - 定位提示使用游戏原生星系名和星球显示名，可能出现星系名重复。
 - 定位文字提示约 10 秒后自动消失，但面板不会自动关闭。
@@ -190,7 +198,7 @@ bin\QuickRemoteStorageBox.dll
 
 最终回归覆盖了：
 
-- 无原版 RemoteStorage 环境、`Alt+1` 热键、默认 Visited 页签；
+- 无原版 [RemoteStorage] 环境、`Alt+1` 热键、默认 Visited 页签；
 - 英文菜单/提示/名称界面；
 - 异星球定位提示、同星球原生标记与自动关闭面板；
 - 非 Visited 页签菜单；
@@ -198,18 +206,28 @@ bin\QuickRemoteStorageBox.dll
 - 原生储物箱打开；
 - 测试存档/配置恢复。
 
-## 许可与归属
+## 许可与鸣谢
 
 - 本项目代码采用 MIT 许可证；见 [LICENSE](LICENSE)。
-- 行为基线：RemoteStorage 1.7.0，作者 **privat_mod**。用户确认原项目采用 MIT 许可。
-- 本项目是独立重写；原 RemoteStorage 的源码未包含在本仓库或发布包中。审计只用于理解行为、API 和界面约定。
-- 详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+- 感谢 [RemoteStorage 1.7.0](https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/) 的作者 **privat_mod** 提供的灵感和 UI；本项目在制作过程中对它有很大的参考。
+- 本项目是独立项目；原 [RemoteStorage] 的源码或素材未包含在本仓库或发布包中。
+- 详见 [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md)。
 
 ## English
 
-Quick Remote Storage Box is an independent BepInEx reimplementation of the behavior of **RemoteStorage 1.7.0** by **privat_mod** (MIT), with these additions:
+Quick Remote Storage Box is an independent BepInEx mod inspired by [RemoteStorage 1.7.0](https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/) by **privat_mod**. We thank privat_mod for the inspiration and UI; this project referenced [RemoteStorage] extensively during development. No source code or assets from the original mod are included.
 
-- **Visited** tab first and selected by default, ordered by first access; only devices opened through this mod; empty visited boxes remain visible.
+### Why these three additions
+
+These three additions target pain points I hit while playing:
+
+- **Visited, strictly ordered by first-open time.** A box I used as a buffer alternated between containing one item and being empty. In the category tabs it kept appearing and disappearing, shifting the boxes after it and making misclicks easy. The Visited list is strictly ordered by first-open time and is not reordered when contents change, so an opened buffer box stays in its position.
+- **Custom names.** After remote-access boxes accumulated, finding the boxes I used as material warehouses became a chore. Names also make it obvious which boxes I set aside for later item pickup.
+- **Locate.** When a box I relied on for item pickup went missing, finding where it was took a long time while troubleshooting. Locate sets the game's native destination marker on the same planet, or tells me which star system and planet to travel to.
+
+### Features
+
+- **Visited** tab first and selected by default, strictly ordered by first-open time; only devices opened through this mod; empty visited boxes remain visible.
 - Custom device names (30 text elements), editable via right-click. Clicking outside the name field only blurs it; Save/Enter/Esc/window close commit, Cancel discards. Names are stored in the mod's per-save database.
 - Hover tooltips show the custom name and the current material names (no counts, single-space separated, sorted by `ItemProto.GridIndex`). Empty boxes show the last non-empty list prefixed with `(previously) `. Overflow beyond 30 text elements is truncated with ASCII `...`.
 - Right-click **Locate** on every storage tab. On the same planet it sets the native destination marker and closes the panel. On another planet or in space it shows `Please travel to <Star System> - <Planet>` and keeps the panel open. It never opens the planet view and does not track the target continuously.
@@ -221,4 +239,7 @@ Install by extracting the release package into the game folder:
 BepInEx\plugins\QuickRemoteStorageBox\QuickRemoteStorageBox.dll
 ```
 
-Requires BepInEx 5. Remove or disable the old RemoteStorage first; do not run both. Default hotkey is **F9**; the old physical **Alt+1** can be configured as `Alpha1 + LeftAlt`. The full English behavior, configuration, data format, limitations, and build/test notes are the same as the Chinese sections above. See [LICENSE](LICENSE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Requires BepInEx 5. Remove or disable the old [RemoteStorage] first; do not run both. Default hotkey is **F9**; the old physical **Alt+1** can be configured as `Alpha1 + LeftAlt`. The full English behavior, configuration, data format, limitations, and build/test notes are the same as the Chinese sections above. See [LICENSE](LICENSE) and [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md).
+
+[RemoteStorage]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/
+[RemoteStorage 1.7.0]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/

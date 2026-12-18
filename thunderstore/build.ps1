@@ -67,7 +67,7 @@ Copy-Item $iconPath (Join-Path $stage "icon.png") -Force
 Copy-Item (Join-Path $PSScriptRoot "README.md") (Join-Path $stage "README.md") -Force
 Copy-Item (Join-Path $PSScriptRoot "CHANGELOG.md") (Join-Path $stage "CHANGELOG.md") -Force
 Copy-Item (Join-Path $root "LICENSE") (Join-Path $stage "LICENSE") -Force
-Copy-Item (Join-Path $root "THIRD-PARTY-NOTICES.md") (Join-Path $stage "THIRD-PARTY-NOTICES.md") -Force
+Copy-Item (Join-Path $root "ACKNOWLEDGEMENTS.md") (Join-Path $stage "ACKNOWLEDGEMENTS.md") -Force
 Copy-Item $dllPath (Join-Path $stage "BepInEx\plugins\QuickRemoteStorageBox\QuickRemoteStorageBox.dll") -Force
 
 $zipPath = Join-Path $outDir ("{0}-{1}.zip" -f $manifest.name, $manifest.version_number)

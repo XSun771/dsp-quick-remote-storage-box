@@ -84,7 +84,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
   - ShowAllPlanets `true`；
   - Drops 配置与窗口配置已预留。
 - 本机测试版已安装：`BepInEx\plugins\QuickRemoteStorageBox\QuickRemoteStorageBox.dll`。
-- 原 RemoteStorage 仍保持安装与启用（其热键仍为 LeftAlt+1）；最终阶段才卸载。
+- 原 [RemoteStorage] 仍保持安装与启用（其热键仍为 LeftAlt+1）；最终阶段才卸载。
 
 ## 2. 游戏内验证
 
@@ -127,7 +127,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
 ## 3. 与原版的一处有意差异（需确认）
 
-发现原版 RemoteStorage 1.7.0 在面板内按 Esc 关闭面板时，**同时会把游戏暂停**（日志出现 `GameMain.Pause()`，画面进入暂停菜单）。原版代码同样有输入抑制补丁，但实际游戏内会出现这个副作用。
+发现原版 [RemoteStorage 1.7.0] 在面板内按 Esc 关闭面板时，**同时会把游戏暂停**（日志出现 `GameMain.Pause()`，画面进入暂停菜单）。原版代码同样有输入抑制补丁，但实际游戏内会出现这个副作用。
 
 阶段 1 新 mod 加了两帧的 `EscapeGuard`：
 
@@ -135,7 +135,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 - 避免它在下一帧被 `GameMain.PausingInputLogic` 读取并暂停游戏；
 - 重新打开面板、F9 关闭、普通暂停菜单等其它路径不受影响。
 
-验证结果：新 mod 下按 Esc 只关闭面板，不弹出暂停菜单；原版 RemoteStorage 仍会暂停。
+验证结果：新 mod 下按 Esc 只关闭面板，不弹出暂停菜单；原版 [RemoteStorage] 仍会暂停。
 
 **需要用户确认是否保留这个与原版不同的修复。** 建议保留。
 
@@ -159,13 +159,16 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 - 阶段 5：
   - 右键定位、同星球原生目的地标记、异星球/太空文字提示、无后台追踪。
 - 阶段 6：
-  - 完整回归、性能验证、文档/发布包、卸载原 RemoteStorage、最终安装。
+  - 完整回归、性能验证、文档/发布包、卸载原 [RemoteStorage]、最终安装。
 
 ## 5. 阶段 1 待用户确认
 
 1. 是否接受阶段 1 的现有范围和实现；
 2. 是否保留“Esc 关闭模组面板时不再顺带暂停游戏”的修复；
 3. 后续阶段 2 是否按计划开始；
-4. 是否允许继续保留现阶段的安装状态：新测试版与旧 RemoteStorage 同时安装，直到最终阶段再卸载旧版。
+4. 是否允许继续保留现阶段的安装状态：新测试版与旧 [RemoteStorage] 同时安装，直到最终阶段再卸载旧版。
 
 2026-12-17 阶段 1 已获用户确认：接受当前范围、保留 Esc 防暂停修复、进入阶段 2。随后阶段 2 完成并提交；见 [阶段 2 报告](2026-12-17-stage-2-report.md)。
+
+[RemoteStorage]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/
+[RemoteStorage 1.7.0]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/

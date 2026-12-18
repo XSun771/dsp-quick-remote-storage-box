@@ -2,13 +2,15 @@
 
 ## 1.0.0 — 2026-12-17
 
-首个独立版本。行为基线为 **RemoteStorage 1.7.0**（作者 privat_mod，MIT），在其功能范围上增加远程访问记录、自定义名称、物料历史提示和定位。
+首个独立版本。受到 [RemoteStorage 1.7.0](https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/)（作者 privat_mod）的启发，本项目在制作过程中对它的 UI 和实现有大量参考。在其功能范围上增加远程访问记录、自定义名称、物料历史提示和定位。
+
+新增的 Visited、自定义名称和定位针对实际游戏痛点：缓冲箱在“有 1 个物品/空”间切换，导致分类列表中的格子反复出现、消失并使后面的箱子移位，容易点错；远程箱子多了以后很难找到物料仓库；起名后能分辨之后要用来取物的箱子；用来取物的箱子找不到时，排查定位耗时很长。Visited 严格按首次被点开时间排序，使打开过的缓冲箱位置稳定。
 
 ### 新功能
 
 - **Visited / 远程访问过的** 页签：
   - 固定为第一个页签，每次打开面板默认选中；
-  - 只包含通过本 mod 成功打开过的设备，按首次访问时间升序；
+  - 只包含通过本 mod 成功打开过的设备，严格按首次被点开的时间升序；
   - 显示已访问的空箱，不受 `ShowEmptyBoxes` 影响；
   - “移出访问记录”只清除访问记录，保留分类、名称和物料历史。
 - **自定义名称**：
@@ -32,8 +34,8 @@
 
 ### 对等与修复
 
-- 保留 RemoteStorage 1.7.0 的储物箱分类、原生窗口打开、掉落物汇总/拿取、刷新、显示范围、窗口拖放/缩放/记忆和配置项。
-- 新 mod 与原 RemoteStorage 的 GUID、配置文件和数据库独立；两者不能同时启用。
+- 保留 [RemoteStorage 1.7.0] 的储物箱分类、原生窗口打开、掉落物汇总/拿取、刷新、显示范围、窗口拖放/缩放/记忆和配置项。
+- 新 mod 与原 [RemoteStorage] 的 GUID、配置文件和数据库独立；两者不能同时启用。
 - 保留测试确认的交互修复：Esc 只关闭本 mod 面板，不连带打开游戏暂停菜单。
 - 注意：游戏没有原生仓储改名 API；`planetId:storageId` 键在储物箱拆除并复用 `storageId` 时不能区分新旧设备。这两项是已确认的限制。
 
@@ -41,18 +43,23 @@
 
 - 测试环境：Dyson Sphere Program `0.10.35.29659`，BepInEx `5.4.23.3`。
 - 阶段 0–6 的审计、测试、截图和限制见 `docs/plans/`。
-- 最终回归在无原版 RemoteStorage 的安装环境中进行，验证了默认 Visited、Alt+1 热键、英文界面、缺失设备清理、太空状态定位提示、同/异星球定位、原生储物箱打开和测试数据恢复。
+- 最终回归在无原版 [RemoteStorage] 的安装环境中进行，验证了默认 Visited、Alt+1 热键、英文界面、缺失设备清理、太空状态定位提示、同/异星球定位、原生储物箱打开和测试数据恢复。
 - 本地新 mod 配置仅把热键覆盖为 `Alpha1 + LeftAlt`，其余采用默认值。
 
 ### English
 
-Initial standalone release. Behavior is based on **RemoteStorage 1.7.0** by **privat_mod** (MIT). New features:
+Initial standalone release. Inspired by [RemoteStorage 1.7.0](https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/) by **privat_mod**; this project referred extensively to its UI and implementation during development. New features:
 
-- **Visited** tab first and selected by default, ordered by first access; only devices opened through this mod; visited empty boxes remain visible; removing access preserves categories, name and material history.
+The Visited list, custom names and Locate target practical pain points: a buffer box alternating between one item and empty keeps appearing/disappearing in category lists and shifts the boxes after it, making misclicks easy; once remote-access boxes grow, finding material-warehouse boxes is difficult; naming distinguishes boxes set aside for later item pickup; and when a pickup box goes missing, locating it during troubleshooting takes a long time. Visited keeps opened buffer boxes in a stable first-open-order position.
+
+- **Visited** tab first and selected by default, strictly ordered by first-open time; only devices opened through this mod; visited empty boxes remain visible; removing access preserves categories, name and material history.
 - **Custom names** via right-click, 30 Unicode text elements, explicit Save/Cancel, blur-only outside clicks, commit on Save/Enter/Esc/window or panel close, discard only on Cancel. Names live in the mod's per-save database because the game has no native storage rename API.
 - **Hover tooltips** with name plus current material names (no counts, single spaces, `ItemProto.GridIndex` order); empty boxes show the last non-empty list prefixed `(previously) `; 30-text-element limit with ASCII `...` truncation, prefix excluded.
 - **Locate** on every storage tab: same planet sets the native `UIGlobemap.SetLocationTracking` destination marker and closes the panel; another planet or space shows `Please travel to <Star System> - <Planet>` and keeps the panel open. No automatic planet view and no continuous tracking. Missing devices are shown and cleaned only after a complete all-factory scan.
 - **Database writes** only on panel open, new hovered cell, successful mod open, mod-opened native window close, and panel close. No automatic UI refresh writes, no exit writes, no background scanning.
-- Preserves the RemoteStorage 1.7.0 parity features, including storage tabs, native windows, drop pages, display scope, refresh rate, window geometry and settings.
+- Preserves the [RemoteStorage 1.7.0] parity features, including storage tabs, native windows, drop pages, display scope, refresh rate, window geometry and settings.
 - Known limitations: `planetId:storageId` reuse after a storage box is dismantled and rebuilt; no native rename API; inherited storage scan scope; locate text may repeat the star name because the game's planet display name includes it.
 - Default hotkey is `F9`; the local installation overrides it to `Alpha1 + LeftAlt`.
+
+[RemoteStorage]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/
+[RemoteStorage 1.7.0]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/

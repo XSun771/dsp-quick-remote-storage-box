@@ -2,11 +2,7 @@ MIT License
 
 Copyright (c) 2026 XSun771
 
-This project is an independent reimplementation of the behavior of
-RemoteStorage 1.7.0 by privat_mod. RemoteStorage 1.7.0 is licensed under the
-MIT License. The original project's behavior, API usage, public README and
-CHANGELOG were used as reference; no original source code or assets are
-included in this repository or its release packages.
+Project credits and acknowledgements: see ACKNOWLEDGEMENTS.md.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

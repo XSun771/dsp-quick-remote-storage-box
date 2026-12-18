@@ -180,8 +180,11 @@
 
 阶段 6 最终回归计划包含：
 
-- 在已移除/禁用原 RemoteStorage 的环境中运行新 mod；
+- 在已移除/禁用原 [RemoteStorage] 的环境中运行新 mod；
 - 补测太空分支、其他页签定位、英文界面以及缺失设备清理；
-- 全功能回归、性能检查、README/CHANGELOG/LICENSE/归因、版本 1.0.0、发布包；
-- 备份原 mod 后处理原 RemoteStorage 的启用状态；
+- 全功能回归、性能检查、README/CHANGELOG/LICENSE/鸣谢、版本 1.0.0、发布包；
+- 备份原 mod 后处理原 [RemoteStorage] 的启用状态；
 - 最终确认后再进行发布或推送。
+
+[RemoteStorage]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/
+[RemoteStorage 1.7.0]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/

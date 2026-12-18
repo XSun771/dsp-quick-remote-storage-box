@@ -1,10 +1,18 @@
 # Quick Remote Storage Box
 
-**Open storage boxes on any planet, keep a visited list, review last-seen materials, name and locate devices, and collect ground drops.**
+**Open storage boxes on any planet; keep a visited list strictly ordered by first-open time, name and locate devices, review last-seen materials, and collect ground drops.**
 
-Quick Remote Storage Box is an independent reimplementation of **RemoteStorage 1.7.0** by **privat_mod** (MIT). It keeps the original remote-storage browser, native storage windows and ground-drop warehouse, and adds **Visited**, custom names, material history and device location tracking.
+Quick Remote Storage Box is an independent BepInEx mod inspired by [RemoteStorage 1.7.0](https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/) by **privat_mod**. We thank privat_mod for the inspiration and UI; this project referenced [RemoteStorage] extensively during development. It keeps the remote-storage browser, native storage windows and ground-drop warehouse, and adds **Visited**, custom names, material history and native destination markers for locating devices.
 
-> **Do not enable the original RemoteStorage at the same time.** Both mods create a storage panel with the same default **F9** hotkey. Disable or uninstall the old mod before using this one.
+> **Do not enable the original [RemoteStorage] at the same time.** Both mods create a storage panel with the same default **F9** hotkey. Disable or uninstall the old mod before using this one.
+
+## Why these three additions
+
+These three additions target pain points I hit while playing:
+
+- **Visited, strictly ordered by first-open time.** A box I used as a buffer alternated between containing one item and being empty. In the category tabs it kept appearing and disappearing, shifting the boxes after it and making misclicks easy. The Visited list is strictly ordered by first-open time and is not reordered when contents change, so an opened buffer box stays in its position.
+- **Custom names.** After remote-access boxes accumulated, finding the boxes I used as material warehouses became a chore. Names also make it obvious which boxes I set aside for later item pickup.
+- **Locate.** When a box I relied on for item pickup went missing, finding where it was took a long time while troubleshooting. Locate sets the game's native destination marker on the same planet, or tells me which star system and planet to travel to.
 
 ## Screenshots
 
@@ -28,7 +36,7 @@ Quick Remote Storage Box is an independent reimplementation of **RemoteStorage 1
 ### Visited / 远程访问过的
 
 - First tab, selected every time the panel opens.
-- Shows only devices successfully opened through this mod, ordered by first access time.
+- Shows only devices successfully opened through this mod, strictly ordered by first-open time.
 - Visited empty boxes stay visible even when `ShowEmptyBoxes` is off.
 - **Remove from visited** clears only the access record; categories, names and material history are preserved.
 
@@ -59,7 +67,7 @@ Install this package from the Dyson Sphere Program community. The BepInEx 5 depe
 ### Manual installation
 
 1. Install BepInEx 5.
-2. Disable or remove the original RemoteStorage.
+2. Disable or remove the original [RemoteStorage].
 3. Extract the package contents into the game folder, producing:
 
    ```text
@@ -68,7 +76,7 @@ Install this package from the Dyson Sphere Program community. The BepInEx 5 depe
 
 4. Start the game. Default hotkey: **F9**.
 
-The original RemoteStorage's physical hotkey was `Alt+1`; set `General.Hotkey` to `Alpha1 + LeftAlt` in the config if you want the same key.
+The original [RemoteStorage]'s physical hotkey was `Alt+1`; set `General.Hotkey` to `Alpha1 + LeftAlt` in the config if you want the same key.
 
 ## Usage
 
@@ -120,32 +128,35 @@ It is not written by automatic UI refreshes, sustained hovering of one cell, or 
 - Reusing a `storageId` after a storage box is dismantled and rebuilt cannot distinguish the old device from the new one; names/visits/history follow the new device. This is a known, accepted limitation.
 - No native rename API: custom names exist only in this mod.
 - Storage scan scope follows the original: boxes in `FactoryStorage.storagePool`; logistics-station and liquid-tank inventories are out of scope.
-- Features that had already been removed by RemoteStorage 1.7.0 (search, category filters, remote hand/bag transfer) are not reimplemented.
+- Features that had already been removed by [RemoteStorage 1.7.0] (search, category filters, remote hand/bag transfer) are not reimplemented.
 - The native/planet display names can repeat the star name in Locate messages because the planet name already includes it.
 - Locate text messages auto-dismiss after about 10 seconds; the panel itself remains open.
 - Multiplayer/Nebula is not tested.
 
-## Credits and license
+## Credits and acknowledgements
 
-- Behavior baseline: **RemoteStorage 1.7.0** by **privat_mod**, MIT. The original mod is available as a separate Thunderstore package.
-- This is an independent rewrite; no source code or assets from the original are included.
-- License: [MIT](https://github.com/XSun771/dsp-quick-remote-storage-box/blob/main/LICENSE). See [third-party notices](https://github.com/XSun771/dsp-quick-remote-storage-box/blob/main/THIRD-PARTY-NOTICES.md).
+- Inspired by [RemoteStorage 1.7.0](https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/) by **privat_mod**. Thank you for the inspiration and UI; this project referenced [RemoteStorage] extensively during development.
+- This is an independent project; no source code or assets from the original [RemoteStorage] package are included.
+- License: [MIT](https://github.com/XSun771/dsp-quick-remote-storage-box/blob/main/LICENSE) (for Quick Remote Storage Box). See [acknowledgements](https://github.com/XSun771/dsp-quick-remote-storage-box/blob/main/ACKNOWLEDGEMENTS.md).
 - Source and issue tracker: <https://github.com/XSun771/dsp-quick-remote-storage-box>
 
 **Development note:** this project's code and documentation were produced with AI assistance and validated in-game before publication.
 
 ## 中文简介
 
-**Quick Remote Storage Box** 是 **RemoteStorage 1.7.0**（作者 privat_mod，MIT）的独立重写版本。它保留远程开箱、原生储物箱窗口和掉落物汇总，并新增：
+**Quick Remote Storage Box** 是一个独立的 BepInEx mod，灵感来自 [RemoteStorage 1.7.0](https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/)（作者 privat_mod），制作过程中有大量参考；感谢 privat_mod 提供的灵感和 UI。它保留远程开箱、原生储物箱窗口和掉落物汇总，并新增以下三项主要功能：
 
-- **Visited / 远程访问过的**：固定第一页签、默认选中，只显示本 mod 打开过的设备，按首次访问时间排序；空箱仍显示；可移出访问记录。
-- **自定义名称**：右键重命名，30 个文本元素上限，明确的保存/取消按钮；点击输入框外只失焦，取消才丢弃。
-- **悬浮提示与物料历史**：显示名称和当前物料名称（无数量，按物品格位排序）；空箱显示 `（之前）` 列表；超长截断并加 `...`。
-- **定位**：同星球使用游戏原生目的地标记并关闭面板；异星球/太空只显示包含星系名和星球显示名的文字提示；不自动打开行星视图，不持续追踪。
-- **数据**：每存档独立 JSON，只在面板打开/关闭、进入新设备格、打开设备和原生窗口关闭时更新；不后台扫描，不在退出时写盘。
+- **Visited / 远程访问过的**：固定第一页签、默认选中，只显示本 mod 打开过的设备，**严格按首次被点开的时间排序**；空箱仍显示；可移出访问记录。我用作缓冲的箱子会在“有 1 个物品”和“空”之间来回切换，在分类列表里反复出现/消失，后面的箱子随之移位、容易点错；Visited 让打开过的缓冲箱固定在首次打开顺序中的位置。
+- **自定义名称**：右键重命名，30 个文本元素上限，明确的保存/取消按钮；点击输入框外只失焦，取消才丢弃。远程箱子多起来后，找用作“物料仓库”的箱子很麻烦；起名也能一眼分辨哪些箱子是之后要用来取物的。
+- **定位**：同星球使用游戏原生目的地标记并关闭面板；异星球/太空只显示包含星系名和星球显示名的文字提示；不自动打开行星视图，不持续追踪。用来取物的箱子找不到时，定位能直接确认它在哪里，减少排查耗时。
 
-**安装**：在 Thunderstore Mod Manager 中安装本包时会自动安装 BepInEx 5 依赖。手动安装时，将此包的 `BepInEx` 文件夹解压到游戏根目录。**不要与旧 RemoteStorage 同时启用**。默认热键为 **F9**；如需沿用旧版物理 `Alt+1`，请把 `General.Hotkey` 设为 `Alpha1 + LeftAlt`。
+此外，悬浮提示与物料历史会显示设备名称、当前物料名称和空箱的 `（之前）` 列表；数据保存在每存档独立 JSON 中，只在面板打开/关闭、进入新设备格、打开设备和原生窗口关闭时更新，不后台扫描、不在退出时写盘。
 
-**归属与许可**：行为基线为 privat_mod 的 RemoteStorage 1.7.0（MIT）；本项目为独立重写，不包含原项目源码或素材。完整配置、数据行为和限制见上方英文部分。
+**安装**：在 Thunderstore Mod Manager 中安装本包时会自动安装 BepInEx 5 依赖。手动安装时，将此包的 `BepInEx` 文件夹解压到游戏根目录。**不要与旧 [RemoteStorage] 同时启用**。默认热键为 **F9**；如需沿用旧版物理 `Alt+1`，请把 `General.Hotkey` 设为 `Alpha1 + LeftAlt`。
+
+**许可与鸣谢**：感谢 privat_mod 提供的 [RemoteStorage 1.7.0] 灵感和 UI，本项目在制作过程中有大量参考。本项目是独立项目，不包含原项目的源码或素材。完整配置、数据行为和限制见上方英文部分。
 
 **开发说明**：本项目的代码和文档在 AI 协助下完成，并在发布前进行了游戏内验证。
+
+[RemoteStorage]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/
+[RemoteStorage 1.7.0]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/

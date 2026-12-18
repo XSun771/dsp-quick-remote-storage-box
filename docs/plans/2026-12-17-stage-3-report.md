@@ -144,7 +144,7 @@
 - 测试结束后已恢复测试前的 `Save\` 和新 mod 配置。
 - 新 mod 的数据库目录原先不存在；测试数据库已移到 `quickrs-stage3-artifacts\`，并从游戏配置目录移除，因此用户下次打开面板会从新的空数据库开始。
 - 测试期间产生的存档副本保留为 `Save.quickrs-stage3-posttest` 等，未删除。
-- 原 RemoteStorage 插件及其配置未改动，仍安装并启用。
+- 原 [RemoteStorage] 插件及其配置未改动，仍安装并启用。
 
 ## 4. 尚未实现（按计划属于后续阶段）
 
@@ -169,4 +169,7 @@
 
 1. 是否接受阶段 3 范围与实现；
 2. 是否继续阶段 4（自定义名称、悬浮提示、上次非空物料列表和五个内容更新触发）；
-3. 是否继续保留原 RemoteStorage 与新测试版同时安装，直到最终阶段。
+3. 是否继续保留原 [RemoteStorage] 与新测试版同时安装，直到最终阶段。
+
+[RemoteStorage]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/
+[RemoteStorage 1.7.0]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/

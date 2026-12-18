@@ -1,15 +1,16 @@
-# Stage 0 — RemoteStorage 1.7.0 反编译审计与 API 验证
+# Stage 0 — [RemoteStorage 1.7.0] 反编译审计与 API 验证
 
 - 日期：2026-12-17
+- 修订：2026-12-18（按用户要求删除对 [RemoteStorage 1.7.0] 的许可证陈述，改为鸣谢其灵感与 UI 并链接发布页）
 - 状态：**阶段 0 已完成，用户已确认（2026-12-17）**
-- 基线：RemoteStorage `1.7.0`，GUID `com.yourname.remotestorage`
+- 基线：[RemoteStorage 1.7.0]，GUID `com.yourname.remotestorage`
 - 目标 mod：Quick Remote Storage Box，GUID `top.valiantxavier.quick-remote-storage-box`，版本 `1.0.0`
 - 本轮没有编写产品代码，也没有安装新 mod。
 
 ## 0. 结论摘要
 
 1. **原版源码不可得**，但 `RemoteStorage.dll` 可以完整反编译；已用 ILSpy 11.3.0.10298 还原为 36 个 C# 文件、约 5,373 行，并进行了静态分析。
-2. 当前 RemoteStorage 1.7.0 的用户可见功能包括：
+2. 当前 [RemoteStorage 1.7.0] 的用户可见功能包括：
    - F9 储物箱/掉落物选择面板；
    - 全星系或当前星球的储物箱扫描；
    - 建筑/原材料/混合/空箱分类，以及建筑掉落/材料掉落页；
@@ -40,7 +41,7 @@
   - SHA-256：`57A71C7E7B2C7A0AA1CE74AF1229328E29269DD3B2851993C8B89B3DE28AD580`
 - 原包位置：`C:\Users\77140\.dsh\cyberpunk2077\dsp\RemoteStorage-pkg`；包内没有源码、PDB、csproj、sln。
 - 原 README 与 CHANGELOG 已研读；它们列出 1.7.0 的公开功能与历史变更。
-- 用户确认原版为 MIT 许可；本项目按 MIT 发布，并保留对 privat_mod 的归属说明。
+- 感谢 privat_mod 的 [RemoteStorage 1.7.0] 提供的灵感和 UI；本项目在制作过程中对其有大量参考，并链接其 Thunderstore 发布页。
 
 ### 1.2 反编译工具与产物
 
@@ -68,7 +69,7 @@
 - 目标仓库：`C:\Users\77140\.dsh\cyberpunk2077\dsp-quick-remote-storage-box`；远程 `git@github.com:XSun771/dsp-quick-remote-storage-box.git`。
 - 阶段 0 开始时新仓库尚无 Git；本审计与需求文档作为仓库的首批文档纳入版本管理。
 
-## 2. RemoteStorage 1.7.0 功能清单
+## 2. [RemoteStorage 1.7.0] 功能清单
 
 以下均为当前 UI 实际可达、且需要在新 mod 中重写的既有功能。
 
@@ -350,7 +351,7 @@
   - 若游戏/存档尚未加载、扫描发生异常或工厂数据不完整，不清理；
   - 显示范围过滤不构成删除依据；
   - 不把单次查询失败等同于设备不存在。
-- 新 mod 不读取旧 RemoteStorage 配置；没有旧 DB 迁移。
+- 新 mod 不读取旧 [RemoteStorage] 配置；没有旧 DB 迁移。
 - 退出游戏不扫描、不更新、不写盘；所有触发点立即落盘，不依赖退出写盘。
 - 全量扫描同时用于更新“上次非空列表”，可能比原版在当前星球模式下更重；这是用户确认的行为，需要在实现中保证仅在open/close两个事件执行，不增加定时全扫。
 
@@ -389,7 +390,7 @@
 
 ### 5.2 用户确认结果（2026-12-17）
 
-用户决定：**数据库使用原版 RemoteStorage 的仓储身份**，即原版 `StorageInfo.Key = planetId:storageId`，不添加 entityId、protoId、位置、朝向等复合字段，保持简单。
+用户决定：**数据库使用原版 [RemoteStorage] 的仓储身份**，即原版 `StorageInfo.Key = planetId:storageId`，不添加 entityId、protoId、位置、朝向等复合字段，保持简单。
 
 说明：由于 `storageId` 只在单个星球的 `FactoryStorage` 内唯一，原版键以及新 DB 键包含 `planetId`，以免不同星球的相同 storageId 冲突。这属于原版仓储身份，不增加额外设备指纹。
 
@@ -582,7 +583,7 @@
 
 用户已确认阶段 0 审计，并对原建议事项作出以下决定；未特别提出的项目按推荐项执行：
 
-1. **稳定身份**：使用原版 RemoteStorage 的仓储身份 `planetId:storageId`（原 `StorageInfo.Key`），不添加 entityId/位置/朝向等复合字段。为避免不同星球 storageId 冲突，保留原版中的 `planetId` 前缀；接受 storageId 回收复用的限制。
+1. **稳定身份**：使用原版 [RemoteStorage] 的仓储身份 `planetId:storageId`（原 `StorageInfo.Key`），不添加 entityId/位置/朝向等复合字段。为避免不同星球 storageId 冲突，保留原版中的 `planetId` 前缀；接受 storageId 回收复用的限制。
 2. **已移除的旧功能**：不重新实现搜索、分类/星球过滤、远程手持/背包搬运等当前 UI 无入口的旧代码；以当前 1.7.0 可见功能为对等范围。
 3. **悬浮 DB 更新频率**：鼠标每次进入一个新储物格时更新并写盘；持续悬停时提示可读当前内容，但不逐帧写盘。
 4. **`ShowEmptyBoxes=false` 与“远程访问过的”**：访问记录页签永不隐藏空箱；始终显示所有已访问设备。该配置只影响原分类页签。
@@ -642,3 +643,6 @@
   - `UIStorageWindow`
   - `VFInput.UpdateGameStates`
   - `BattleBaseComponent`
+
+[RemoteStorage]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/
+[RemoteStorage 1.7.0]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/

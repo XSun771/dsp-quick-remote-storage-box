@@ -119,7 +119,7 @@
 - 阶段 2 测试前备份：`C:\Users\77140\.dsh\cyberpunk2077\dsp\backup-20261217-201748-before-quickrs-stage2-test\`
 - 测试结束后，已恢复测试前的 `Save\` 和新 mod 默认配置（`Language=auto`、`ShowEmptyBoxes=true`、窗口恢复默认，`Hotkey=F9`）。
 - 测试期间产生的存档副本保留在 `C:\Users\77140\Documents\Dyson Sphere Program\Save.quickrs-stage2-posttest*`，未删除；最终阶段可清理。
-- 原 RemoteStorage 插件及原配置仍未改动。
+- 原 [RemoteStorage] 插件及原配置仍未改动。
 
 ## 3. 测试限制与待确认
 
@@ -138,6 +138,9 @@
 
 1. 是否接受阶段 2 范围和实现；
 2. 是否继续进入阶段 3（每存档 JSON 数据库与“远程访问过的”页签）；
-3. 是否可以继续保留原 RemoteStorage 与新测试版同时安装，直到最终阶段。
+3. 是否可以继续保留原 [RemoteStorage] 与新测试版同时安装，直到最终阶段。
 
 2026-12-17 用户确认阶段 2 通过并同意继续阶段 3（存档数据库与“远程访问过的”页签），未要求补测清单中的遗漏项。
+
+[RemoteStorage]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/
+[RemoteStorage 1.7.0]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/

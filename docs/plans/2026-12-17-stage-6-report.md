@@ -1,6 +1,7 @@
 # Stage 6 — 最终回归、发布与安装清理
 
 - 日期：2026-12-17
+- 修订：2026-12-18（按用户要求移除对 [RemoteStorage 1.7.0] 的许可证陈述，改为鸣谢灵感与 UI；README/Thunderstore 文档强调三个新功能及痛点；重新打包发布包）
 - 状态：**实现、构建、最终回归、发布包和本地安装清理已完成；v1.0.0 已就绪，等待用户最终签收**
 - 分支：`develop`（最终发布提交后创建 `release/v1.0.0`，并同步 `main`）
 - 基线：阶段 5 提交 `9f76bfb`
@@ -16,7 +17,7 @@
 | README | [README.md](../../README.md) |
 | CHANGELOG | [CHANGELOG.md](../../CHANGELOG.md) |
 | LICENSE | [LICENSE](../../LICENSE) |
-| 第三方归属说明 | [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md) |
+| 鸣谢说明 | [ACKNOWLEDGEMENTS.md](../../ACKNOWLEDGEMENTS.md) |
 | 发布包 | `C:\Users\77140\.dsh\cyberpunk2077\dsp\releases\QuickRemoteStorageBox-1.0.0.zip` |
 
 发布包内容：
@@ -26,14 +27,14 @@
 - `README.md`
 - `CHANGELOG.md`
 - `LICENSE`
-- `THIRD-PARTY-NOTICES.md`
+- `ACKNOWLEDGEMENTS.md`
 - `docs\plans\`（阶段 0–6 文档）
 
 版本保持 `1.0.0`：代码中 `BepInEx` 插件版本为 `1.0.0`，AssemblyVersion/FileVersion 为 `1.0.0.0`。
 
 ## 2. 本地安装清理
 
-### 原 RemoteStorage
+### 原 [RemoteStorage]
 
 原插件和配置已从活动路径移除，并保留备份：
 
@@ -54,7 +55,7 @@
 BepInEx\plugins\QuickRemoteStorageBox\QuickRemoteStorageBox.dll
 ```
 
-原 RemoteStorage 的配置/数据没有迁移到新 mod；新 mod 使用独立 GUID 的配置和数据库。
+原 [RemoteStorage] 的配置/数据没有迁移到新 mod；新 mod 使用独立 GUID 的配置和数据库。
 
 ### 新 mod 本地配置
 
@@ -77,7 +78,7 @@ BepInEx\plugins\QuickRemoteStorageBox\QuickRemoteStorageBox.dll
 ## 3. 最终回归环境
 
 - Dyson Sphere Program `0.10.35.29659`，BepInEx `5.4.23.3`，Steam 启动。
-- 原 RemoteStorage 已被禁用/移除；BepInEx 日志的插件加载列表中不再出现 `Remote Storage`。
+- 原 [RemoteStorage] 已被禁用/移除；BepInEx 日志的插件加载列表中不再出现 `Remote Storage`。
 - 新 mod 配置临时设为 `Language = en`、`Hotkey = Alpha1 + LeftAlt`，以便在最终回归中覆盖英文界面和本地热键。
 - 测试存档：`20261215`。
 - 测试数据库预置三条记录：`201:1`、`103:34`、`103:1`（含名称和不同的首次访问时间）。
@@ -87,7 +88,7 @@ BepInEx\plugins\QuickRemoteStorageBox\QuickRemoteStorageBox.dll
 
 | 验证项 | 结果 |
 | --- | --- |
-| 原版 mod 未加载 | 通过；BepInEx 插件列表无 RemoteStorage，只有本 mod 和测试辅助程序等 |
+| 原版 mod 未加载 | 通过；BepInEx 插件列表无 [RemoteStorage]，只有本 mod 和测试辅助程序等 |
 | 新 mod 加载 | 通过；显示 `Quick Remote Storage Box`，语言 English，热键 `Alpha1 + LeftAlt` |
 | 最终构建与测试构建一致性 | 通过；安装的 DLL 哈希为 `F14DE9A3...`，与阶段 5 构建相同 |
 | Alt+1 热键 | 通过；用物理 Alt+1 打开新 mod 面板 |
@@ -137,7 +138,7 @@ BepInEx\plugins\QuickRemoteStorageBox\QuickRemoteStorageBox.dll
 - 按既定计划不创建 tag、不创建 GitHub Release。
 - 远端：`git@github.com:XSun771/dsp-quick-remote-storage-box.git`。
 - 本环境直接访问 `github.com:22` 的连接被对端关闭；通过 `ssh.github.com:443` 成功认证并推送。`origin` 的既有 SSH 配置保持不变。
-- 远端 `main` 原有 GitHub 初始 LICENSE 提交（版权行 `X.Sun`）已合并进最终历史；发布树中的 LICENSE 保留本项目确认的 `Copyright (c) 2026 XSun771` 及原项目归属说明。
+- 远端 `main` 原有 GitHub 初始 LICENSE 提交（版权行 `X.Sun`）已合并进最终历史；发布树中的 LICENSE 保留本项目确认的 `Copyright (c) 2026 XSun771`。[RemoteStorage 1.7.0] 的鸣谢和发布页链接见 `ACKNOWLEDGEMENTS.md` 与 README；不再对其许可证作陈述。
 - 最终提交哈希和远端引用以 `git log` / `git ls-remote` 为准。
 
 ## 7. 遗留与限制
@@ -161,3 +162,6 @@ BepInEx\plugins\QuickRemoteStorageBox\QuickRemoteStorageBox.dll
 - `quickrs-stage6-missing-menu.png`、`quickrs-stage6-missing-result.png`（缺失清理）
 - `quickrs-stage6-space-panel.png`、`quickrs-stage6-space-travel.png`（强制太空状态定位）
 - `quickrs-stage6-native-open.png`（原生储物箱）
+
+[RemoteStorage]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/
+[RemoteStorage 1.7.0]: https://thunderstore.io/c/dyson-sphere-program/p/privat_mod/RemoteStorage/
